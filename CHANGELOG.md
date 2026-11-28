@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.0 (allocated by pm-assist 2026-11-28; BREAKING: unpopped 0.65.1 take; the public API exposes unpopped types and 0.65.0 changes the float spellers to return `Result`)
+
+- Take of unpopped =0.65.1 (0.65.0 BREAKING: `cfamily::unary_f32`/`unary_f64` return `Result<String, SpellError>`; they panicked on Popc/Clz/Brev). New `spelled_or_declined` maps `SpellError::IntegerBitOp(op)` to the typed `Decline::UnsupportedDtypeForOp` naming the op, with a wildcard arm for the `non_exhaustive` enum. Test: `an_integer_bit_op_reaching_a_float_speller_declines_instead_of_panicking`. Checks: fmt, clippy -D warnings, stub-build (BONEFISH_NO_SYCL=1) emit and parse tests. SYCL-device tests not rerun locally. The unpopped crate package carries no CHANGELOG.md, so the migration text was taken from the `SpellError` source docs, not a changelog entry.
+
 ## 0.4.0 (allocated by pm-assist 2026-11-28; BREAKING: unpopped 0.64.0 take; the public API exposes unpopped types and 0.64.0 adds a variant to the exhaustive `Stmt`; take of unpopped =0.64.0 over =0.63.8)
 
 - Take of unpopped =0.64.0 (BREAKING upstream: `Stmt::Assume`, U50). Bonefish has no exhaustive `match` on `Stmt` (the kernel layer refuses every kernel; declined statements are matched by name), so no code change was needed. Per the cluster ruling 2026-11-28 `Assume` is a pure value fact and is IGNORED, not declined: new test `an_assume_never_changes_the_refusal_of_the_rest_of_the_kernel` pins that the refusal reason is byte-equal with and without an `Assume` (bare and nested), caught by a mutant that adds `Assume` to the decline list. Lowering it to an optimiser hint is a later row. Checks: fmt, clippy -D warnings, stub-build (BONEFISH_NO_SYCL=1) emit and parse tests. SYCL-device tests not rerun locally.
