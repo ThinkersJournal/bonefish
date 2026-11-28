@@ -498,6 +498,24 @@ fn spelled_or_declined(
     }
 }
 
+/// Unpopped 0.66.0: `binary_f32`/`binary_f64` return `Result<String, SpellError>` too (an integer-only
+/// operation or a CUDA-only libm member has no portable C spelling). A refusal is the typed decline naming
+/// the op; `SpellError` is `non_exhaustive`, so the wildcard arm covers future refusals.
+fn spelled_binary(
+    r: Result<String, SpellError>,
+    op: BinaryOp,
+    dtype: ElementKind,
+) -> Result<Spelling, LowerError> {
+    match r {
+        Ok(s) => spelled(s, DeclinedOp::Binary(op), dtype),
+        Err(e) => Ok(Spelling::Declined(Decline::UnsupportedDtypeForOp {
+            op: DeclinedOp::Binary(op),
+            dtype,
+            why: e.to_string(),
+        })),
+    }
+}
+
 fn sycl_unary(op: UnaryOp, x: String, dtype: ElementKind) -> Result<Spelling, LowerError> {
     // Unpopped 0.61.0: `Popc`, `Clz` and `Brev` are integer bit operations; this emitter computes `f32` and
     // `f64` only and has no integer path, so they are declined by name at every dtype. Without this arm
@@ -525,8 +543,8 @@ fn sycl_binary(
     dtype: ElementKind,
 ) -> Result<Spelling, LowerError> {
     match dtype {
-        ElementKind::F32 => spelled(binary_f32(op, a, b), DeclinedOp::Binary(op), dtype),
-        ElementKind::F64 => spelled(binary_f64(op, a, b), DeclinedOp::Binary(op), dtype),
+        ElementKind::F32 => spelled_binary(binary_f32(op, a, b), op, dtype),
+        ElementKind::F64 => spelled_binary(binary_f64(op, a, b), op, dtype),
         _ => Ok(Spelling::Declined(Decline::UnsupportedDtypeForOp {
             op: DeclinedOp::Binary(op),
             dtype,
@@ -635,6 +653,65 @@ mod tests {
                         assert!(why.contains(&format!("{op:?}")), "{why}");
                     }
                     other => panic!("{op:?} must decline, got {other:?}"),
+                }
+            }
+        }
+    }
+
+    /// Unpopped 0.66.0 added 22 libm members (15 `UnaryOp`, 7 `BinaryOp`). None may panic or fail to compile
+    /// here: each is either spelled or declined BY NAME with the typed decline. The 16 with no portable C99
+    /// spelling (unpopped CHANGELOG 0.66.0) must be declined. Positive control: `Exp` / `Atan2` spell.
+    #[test]
+    fn the_unpopped_0_66_libm_members_decline_by_name_never_panic() {
+        use BinaryOp as B;
+        use UnaryOp as U;
+        assert!(matches!(
+            sycl_unary(U::Exp, "x".to_string(), ElementKind::F32),
+            Ok(Spelling::Spelled(_))
+        ));
+        assert!(matches!(
+            sycl_binary(B::Atan2, "a".into(), "b".into(), ElementKind::F32),
+            Ok(Spelling::Spelled(_))
+        ));
+        let unary_c99 = [U::RoundAway, U::Tgamma];
+        let unary_cuda_only = [
+            U::Erfinv,
+            U::Erfcinv,
+            U::Erfcx,
+            U::Normcdf,
+            U::Normcdfinv,
+            U::Sinpi,
+            U::Cospi,
+            U::J0,
+            U::J1,
+            U::Y0,
+            U::Y1,
+            U::CylBesselI0,
+            U::CylBesselI1,
+        ];
+        let binary_c99 = [B::Hypot, B::Ldexp, B::RemIeee, B::Fdim];
+        let binary_cuda_only = [B::Rhypot, B::Jn, B::Yn];
+        assert_eq!(
+            unary_c99.len() + unary_cuda_only.len() + binary_c99.len() + binary_cuda_only.len(),
+            22
+        );
+        for dt in [ElementKind::F32, ElementKind::F64] {
+            for op in unary_c99.into_iter().chain(unary_cuda_only) {
+                match sycl_unary(op, "x".to_string(), dt) {
+                    Ok(Spelling::Spelled(_)) => assert!(unary_c99.contains(&op), "{op:?}"),
+                    Ok(Spelling::Declined(Decline::UnsupportedDtypeForOp { op: d, .. })) => {
+                        assert_eq!(d, DeclinedOp::Unary(op))
+                    }
+                    other => panic!("{op:?} at {dt:?}: {other:?}"),
+                }
+            }
+            for op in binary_c99.into_iter().chain(binary_cuda_only) {
+                match sycl_binary(op, "a".into(), "b".into(), dt) {
+                    Ok(Spelling::Spelled(_)) => assert!(binary_c99.contains(&op), "{op:?}"),
+                    Ok(Spelling::Declined(Decline::UnsupportedDtypeForOp { op: d, .. })) => {
+                        assert_eq!(d, DeclinedOp::Binary(op))
+                    }
+                    other => panic!("{op:?} at {dt:?}: {other:?}"),
                 }
             }
         }

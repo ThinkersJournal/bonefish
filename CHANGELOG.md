@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.0 (allocated by pm-assist 2026-11-28; BREAKING: unpopped =0.66.0 take; the public API exposes unpopped types and 0.66.0 changes the binary float spellers to return `Result`, adds `Stmt::ScheduleHint` and 22 libm members; written by pm-assist from the diff)
+
+- Take of unpopped =0.66.0 (0.66.0 BREAKING: `cfamily::binary_f32`/`binary_f64` return `Result<String, SpellError>`; new `Stmt::ScheduleHint`; 22 CUDA libm members of `UnaryOp`/`BinaryOp`). `bonefish-sycl-emit`: `spelled_binary` (2 sites) maps a `SpellError` to the typed decline; `Stmt::ScheduleHint` is IGNORED (emits nothing) with a byte-equal test (no AMD-lowering patent read exists for the hint: nothing lowers it); a table test covers the 22 libm members. The lane's checks: `NO_SYCL` build, emit and parse tests, fmt and clippy green; SYCL device tests NOT run. Bonefish is a 0.0.0 placeholder on crates.io: a repo version only.
+
 ## 0.5.0 (allocated by pm-assist 2026-11-28; BREAKING: unpopped 0.65.1 take; the public API exposes unpopped types and 0.65.0 changes the float spellers to return `Result`)
 
 - Take of unpopped =0.65.1 (0.65.0 BREAKING: `cfamily::unary_f32`/`unary_f64` return `Result<String, SpellError>`; they panicked on Popc/Clz/Brev). New `spelled_or_declined` maps `SpellError::IntegerBitOp(op)` to the typed `Decline::UnsupportedDtypeForOp` naming the op, with a wildcard arm for the `non_exhaustive` enum. Test: `an_integer_bit_op_reaching_a_float_speller_declines_instead_of_panicking`. Checks: fmt, clippy -D warnings, stub-build (BONEFISH_NO_SYCL=1) emit and parse tests. SYCL-device tests not rerun locally. The unpopped crate package carries no CHANGELOG.md, so the migration text was taken from the `SpellError` source docs, not a changelog entry.

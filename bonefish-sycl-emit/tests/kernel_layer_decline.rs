@@ -12,7 +12,8 @@ use unpopped::exec::LaunchShape;
 use unpopped::fixtures::{Fixture, fixtures};
 use unpopped::ir::{ReduceOp, ScalarExpr};
 use unpopped::kernel::{
-    AtomicOp, Block, BufferRole, CollectiveKind, KernelFn, Param, Place, Stmt, check_kernel,
+    AtomicOp, Block, BufferRole, CollectiveKind, KernelFn, Param, Place, ScheduleHint, Stmt,
+    check_kernel,
 };
 use unpopped_vocab::ElementKind;
 
@@ -231,4 +232,44 @@ fn an_assume_never_changes_the_refusal_of_the_rest_of_the_kernel() {
     only.body = Block(vec![assume()]);
     let d = reason(&only);
     assert!(!d.contains("Assume"), "{d}");
+}
+
+/// unpopped 0.66.0 `Stmt::ScheduleHint` means nothing (a scheduling hint, never a fence or barrier): the backend
+/// ignores it, never declines it by name, and it never changes what is said about the rest of the kernel
+/// (the refusal reason is byte-equal with and without it, bare or nested). Lowering it to
+/// `__builtin_amdgcn_sched_barrier` is not done: ignoring is always correct.
+#[test]
+fn a_schedule_hint_never_changes_the_refusal_of_the_rest_of_the_kernel() {
+    let i32k = ElementKind::I32;
+    let c = |v: i64| ScalarExpr::ConstInt(v, i32k);
+    let plain = atomic_kernel(AtomicOp::Add);
+    let want = reason(&plain);
+    assert!(!want.contains("declines `Stmt::"), "{want}");
+    for hint in [
+        ScheduleHint::Barrier { mask: 0 },
+        ScheduleHint::GroupBarrier {
+            mask: 8,
+            size: 2,
+            id: 0,
+        },
+    ] {
+        let sh = || Stmt::ScheduleHint { hint };
+        let mut bare = plain.clone();
+        bare.body.0.insert(0, sh());
+        let mut nested = plain.clone();
+        nested.body = Block(vec![Stmt::If {
+            cond: c(1),
+            then: Block(vec![sh()]),
+            els: Block(vec![]),
+        }]);
+        nested.body.0.extend(plain.body.0.clone());
+        for (what, k) in [("bare", bare), ("nested", nested)] {
+            assert_eq!(check_kernel(&k), Ok(()), "{hint:?} {what}");
+            assert_eq!(reason(&k), want, "{hint:?} {what}");
+        }
+        let mut only = plain.clone();
+        only.body = Block(vec![sh()]);
+        let d = reason(&only);
+        assert!(!d.contains("ScheduleHint"), "{d}");
+    }
 }
