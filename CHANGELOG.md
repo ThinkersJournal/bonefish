@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased (number to be allocated by pm-assist; BREAKING upstream: unpopped 0.65.1 take, expected 0.5.0)
+## 0.5.0 (allocated by pm-assist 2026-11-28; BREAKING: unpopped 0.65.1 take; the public API exposes unpopped types and 0.65.0 changes the float spellers to return `Result`)
 
 - Take of unpopped =0.65.1 (0.65.0 BREAKING: `cfamily::unary_f32`/`unary_f64` return `Result<String, SpellError>`; they panicked on Popc/Clz/Brev). New `spelled_or_declined` maps `SpellError::IntegerBitOp(op)` to the typed `Decline::UnsupportedDtypeForOp` naming the op, with a wildcard arm for the `non_exhaustive` enum. Test: `an_integer_bit_op_reaching_a_float_speller_declines_instead_of_panicking`. Checks: fmt, clippy -D warnings, stub-build (BONEFISH_NO_SYCL=1) emit and parse tests. SYCL-device tests not rerun locally. The unpopped crate package carries no CHANGELOG.md, so the migration text was taken from the `SpellError` source docs, not a changelog entry.
 
