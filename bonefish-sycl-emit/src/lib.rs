@@ -46,8 +46,8 @@ use unpopped::backend::{
     const_lit, lower_dag,
 };
 use unpopped::cfamily::{
-    binary_f32, binary_f64, dtype_tag, out_ctype_of, param_args, param_ctype, scalar_ctype,
-    select_f32, select_f64, store_expr_of, unary_f32, unary_f64,
+    SpellError, binary_f32, binary_f64, dtype_tag, out_ctype_of, param_args, param_ctype,
+    scalar_ctype, select_f32, select_f64, store_expr_of, unary_f32, unary_f64,
 };
 use unpopped::ir::{BinaryOp, DagNode, ExprDag, ScalarExpr, UnaryOp};
 use unpopped::kernel::{Block, KernelFn, ParamKind, Stmt};
@@ -471,6 +471,33 @@ fn spelled(s: String, op: DeclinedOp, dtype: ElementKind) -> Result<Spelling, Lo
     }
 }
 
+/// Unpopped 0.65.0: the neutral float spellers return `Result<String, SpellError>` (they used to panic on
+/// `Popc`/`Clz`/`Brev`). A refusal becomes the typed decline naming the op; `SpellError` is `non_exhaustive`,
+/// so the wildcard arm declines any future refusal by its message instead of failing to compile.
+fn spelled_or_declined(
+    r: Result<String, SpellError>,
+    op: UnaryOp,
+    dtype: ElementKind,
+) -> Result<Spelling, LowerError> {
+    match r {
+        Ok(s) => spelled(s, DeclinedOp::Unary(op), dtype),
+        Err(SpellError::IntegerBitOp(bit)) => {
+            Ok(Spelling::Declined(Decline::UnsupportedDtypeForOp {
+                op: DeclinedOp::Unary(bit),
+                dtype,
+                why: format!(
+                    "{bit:?} is an integer bit operation; the sycl backend computes f32 and f64 only"
+                ),
+            }))
+        }
+        Err(e) => Ok(Spelling::Declined(Decline::UnsupportedDtypeForOp {
+            op: DeclinedOp::Unary(op),
+            dtype,
+            why: e.to_string(),
+        })),
+    }
+}
+
 fn sycl_unary(op: UnaryOp, x: String, dtype: ElementKind) -> Result<Spelling, LowerError> {
     // Unpopped 0.61.0: `Popc`, `Clz` and `Brev` are integer bit operations; this emitter computes `f32` and
     // `f64` only and has no integer path, so they are declined by name at every dtype. Without this arm
@@ -485,8 +512,8 @@ fn sycl_unary(op: UnaryOp, x: String, dtype: ElementKind) -> Result<Spelling, Lo
         }));
     }
     match dtype {
-        ElementKind::F32 => spelled(unary_f32(op, x), DeclinedOp::Unary(op), dtype),
-        ElementKind::F64 => spelled(unary_f64(op, x), DeclinedOp::Unary(op), dtype),
+        ElementKind::F32 => spelled_or_declined(unary_f32(op, x), op, dtype),
+        ElementKind::F64 => spelled_or_declined(unary_f64(op, x), op, dtype),
         _ => declined_unary(op, dtype),
     }
 }
@@ -574,6 +601,40 @@ mod tests {
                         assert_eq!(dtype, dt);
                     }
                     other => panic!("{op:?} at {dt:?} must decline, got {other:?}"),
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn an_integer_bit_op_reaching_a_float_speller_declines_instead_of_panicking() {
+        // Unpopped 0.65.0: the neutral speller returns Err(IntegerBitOp) (it used to panic). Pin the mapping
+        // directly, bypassing the `is_bit_op` guard in `sycl_unary`. Positive control: Ok maps to Spelled.
+        assert!(matches!(
+            spelled_or_declined(
+                unary_f32(UnaryOp::Exp, "x".to_string()),
+                UnaryOp::Exp,
+                ElementKind::F32
+            ),
+            Ok(Spelling::Spelled(_))
+        ));
+        for op in [UnaryOp::Popc, UnaryOp::Clz, UnaryOp::Brev] {
+            for (r, dt) in [
+                (unary_f32(op, "x".to_string()), ElementKind::F32),
+                (unary_f64(op, "x".to_string()), ElementKind::F64),
+            ] {
+                assert_eq!(r, Err(SpellError::IntegerBitOp(op)));
+                match spelled_or_declined(r, op, dt) {
+                    Ok(Spelling::Declined(Decline::UnsupportedDtypeForOp {
+                        op: d,
+                        dtype,
+                        why,
+                    })) => {
+                        assert_eq!(d, DeclinedOp::Unary(op));
+                        assert_eq!(dtype, dt);
+                        assert!(why.contains(&format!("{op:?}")), "{why}");
+                    }
+                    other => panic!("{op:?} must decline, got {other:?}"),
                 }
             }
         }
