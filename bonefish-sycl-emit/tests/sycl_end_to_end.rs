@@ -440,9 +440,9 @@ fn key_for(dt: ElementKind, n: i64) -> unpopped_vocab::StructureKey {
 
 #[test]
 fn unsupported_dtype_is_a_typed_decline() {
-    let op = OpDef::elementwise("add", 2, &[ElementKind::I32], input(0) + input(1));
-    match try_generate(&op, &key_for(ElementKind::I32, 7), &Sycl) {
-        Err(LowerError::UnsupportedDtype { dtype, .. }) => assert_eq!(dtype, ElementKind::I32),
+    let op = OpDef::elementwise("add", 2, &[ElementKind::I16], input(0) + input(1));
+    match try_generate(&op, &key_for(ElementKind::I16, 7), &Sycl) {
+        Err(LowerError::UnsupportedDtype { dtype, .. }) => assert_eq!(dtype, ElementKind::I16),
         other => panic!("expected UnsupportedDtype, got {other:?}"),
     }
 }
