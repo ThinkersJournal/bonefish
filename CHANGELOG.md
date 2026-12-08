@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.7.0 (allocated by pm-assist 2026-12-08; BREAKING: unpopped =0.79.0 take; the public API exposes unpopped types)
+
+- Take of unpopped =0.79.0 over =0.66.0. `bonefish-sycl-emit` declines `Stmt::LaunchGrid` and `Stmt::WgmmaFence` by name at any depth, and a `KernelFn` with `max_depth` by that name (unpopped 0.67.0: only a CUDA target spells a device launch; CireSnave board 539). Nothing new is lowered. `bonefish-sycl-parse` needed no change; `unpopped-convert` 0.71.0 raises its minimum Rust to 1.90. Checks: stub build (`BONEFISH_NO_SYCL=1`) workspace tests, fmt, clippy -D warnings. SYCL-device tests NOT run.
+
 ## 0.6.1 (allocated by pm-assist 2026-11-29; additive: new dtypes lower where they were declined)
 
 - R4a slice: `bonefish-sycl-emit` lowers I32 and I64 contiguous elementwise kernels (scalar schedule): Add, Sub, Mul, BitAnd, BitOr, BitXor, Shl, Shr. Computed in the UNSIGNED type and cast back at the store, so `+ - *` wrap as the oracle does instead of hitting C++ signed-overflow UB (the cast back is modulo on DPC++, implementation-defined before C++20; SYCL 2020 builds on C++17). A shift count is masked to the width (`& 31` / `& 63`), which is what `unpopped::oracle` does (count read as unsigned, modulo the promoted width); `Shr` is arithmetic via a signed cast. Div, Const, Select, Fma, Unary, Params and min/max/compare at integer dtypes are refused as typed errors (upstream's integer spellers panic on them). U32/U64/I8/I16 and the rest stay declined: upstream keys no compute plan on U32 (`unpopped` cfamily.rs:85-89). Tests: `tests/int_elementwise.rs` (source and declines, red first), `tests/int_device.rs` (icpx, SYCL CPU device, oracle compare on wrap and shift edges, both dtypes). Checks: fmt, clippy -D warnings. GPU runs UNVERIFIED; also includes the R3d ROADMAP status-cell correction.
