@@ -81,6 +81,8 @@ const DECLINED: &[&str] = &[
     "TileMma",
     "TileFill",
     "TileStore",
+    "WgmmaFence",
+    "LaunchGrid",
 ];
 
 /// The kernel a fixture lowers: the one kernel, or the entry function of the module.
@@ -104,7 +106,7 @@ fn reason(k: &KernelFn) -> String {
 #[test]
 fn every_stmt_fixture_is_valid_and_refused_and_declined_ones_by_name() {
     let i32k = ElementKind::I32;
-    let c = |v: i64| ScalarExpr::ConstInt(v, i32k);
+    let c = |v: i128| ScalarExpr::ConstInt(v, i32k);
     let all = fixtures();
     assert!(all.len() >= DECLINED.len(), "{} fixtures", all.len());
     for d in DECLINED {
@@ -116,7 +118,11 @@ fn every_stmt_fixture_is_valid_and_refused_and_declined_ones_by_name() {
             Ok(()),
             "{name}: the fixture must be checker-valid"
         );
-        let k = entry(fx);
+        let mut k = entry(fx);
+        // The 0.79.0 `Wgmma` fixture opens with a fence, which would be named first: drop it so `Wgmma` is tested.
+        if *name == "Wgmma" {
+            k.body.0.retain(|s| !matches!(s, Stmt::WgmmaFence));
+        }
         let wrap = |depth: u8| -> KernelFn {
             let mut w = k.clone();
             let inner = Block(k.body.0.clone());
@@ -209,7 +215,7 @@ fn exclusive_max_min_prod_scans_are_declined_by_name_collective() {
 #[test]
 fn an_assume_never_changes_the_refusal_of_the_rest_of_the_kernel() {
     let i32k = ElementKind::I32;
-    let c = |v: i64| ScalarExpr::ConstInt(v, i32k);
+    let c = |v: i128| ScalarExpr::ConstInt(v, i32k);
     let plain = atomic_kernel(AtomicOp::Add);
     let want = reason(&plain);
     assert!(!want.contains("declines `Stmt::"), "{want}");
@@ -241,7 +247,7 @@ fn an_assume_never_changes_the_refusal_of_the_rest_of_the_kernel() {
 #[test]
 fn a_schedule_hint_never_changes_the_refusal_of_the_rest_of_the_kernel() {
     let i32k = ElementKind::I32;
-    let c = |v: i64| ScalarExpr::ConstInt(v, i32k);
+    let c = |v: i128| ScalarExpr::ConstInt(v, i32k);
     let plain = atomic_kernel(AtomicOp::Add);
     let want = reason(&plain);
     assert!(!want.contains("declines `Stmt::"), "{want}");
@@ -272,4 +278,14 @@ fn a_schedule_hint_never_changes_the_refusal_of_the_rest_of_the_kernel() {
         let d = reason(&only);
         assert!(!d.contains("ScheduleHint"), "{d}");
     }
+}
+
+/// unpopped 0.67.0 bounded recursion: a function that declares `max_depth` is declined by that name.
+#[test]
+fn a_max_depth_is_declined_by_name() {
+    let plain = atomic_kernel(AtomicOp::Add);
+    assert!(!reason(&plain).contains("max_depth"));
+    let d = reason(&plain.with_max_depth(2));
+    assert!(d.contains("declines `max_depth` by name"), "{d}");
+    assert!(d.contains("atomic_count"), "{d}");
 }

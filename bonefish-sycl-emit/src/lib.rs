@@ -12,8 +12,8 @@
 //!   Every other schedule is [`LowerError::UnsupportedSchedule`].
 //! - Kernel layer: none. `Backend::lower_kernel` is not overridden, so any `KernelFn` (including
 //!   unpopped 0.40's `Stmt::AtomicRmw`) is refused with `LowerError::UnsupportedKernel`; top-level
-//!   `MbarInit`/`MbarArrive`/`MbarCompleteTx`/`MbarWait`/`CopyBulk`/`Tcgen05Commit`/`WgmmaWait` (unpopped 0.56.2)
-//!   are named in that reason; a future
+//!   `MbarInit`/`MbarArrive`/`MbarCompleteTx`/`MbarWait`/`CopyBulk`/`Tcgen05Commit`/`WgmmaWait` (unpopped 0.56.2),
+//!   `LaunchGrid` and a function's `max_depth` are named in that reason; a future
 //!   path would spell an atomic with `sycl::atomic_ref` (`fetch_add` / `fetch_max` / `fetch_min`).
 //! - Body nodes: input, constant, parameter, `+ - * /`, unary, binary, select, fma. A body with
 //!   casts, bitcasts, qualifiers, locals, coordinates, reductions or packs is refused
@@ -86,6 +86,10 @@ const DECLINED_STMTS: &[&str] = &[
     "TileMma",
     "TileFill",
     "TileStore",
+    // Unpopped 0.79.0: the wgmma fence, NVIDIA like the rest of the family.
+    "WgmmaFence",
+    // Unpopped 0.67.0: CUDA dynamic parallelism. Only a CUDA target may spell it (patent note on the statement).
+    "LaunchGrid",
 ];
 
 /// The first wide-integer dtype a kernel declares as its compute type, a parameter, a local or an allocation.
@@ -149,6 +153,15 @@ impl Backend for Sycl {
             return Err(LowerError::UnsupportedKernel {
                 detail: format!(
                     "backend `sycl` declines dtype `{dt:?}` by name (no SYCL lowering of wide integers; kernel `{}`)",
+                    kernel.name
+                ),
+            });
+        }
+        // Unpopped 0.67.0 bounded recursion: declined by name (CireSnave 2026-12-02 board 539 patent note).
+        if kernel.max_depth.is_some() {
+            return Err(LowerError::UnsupportedKernel {
+                detail: format!(
+                    "backend `sycl` declines `max_depth` by name (no SYCL lowering of bounded recursion; kernel `{}`)",
                     kernel.name
                 ),
             });
