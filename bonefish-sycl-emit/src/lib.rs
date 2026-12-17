@@ -86,6 +86,9 @@ const DECLINED_STMTS: &[&str] = &[
     "TileMma",
     "TileFill",
     "TileStore",
+    "TileConvert",
+    "TileAxpby",
+    "TileShape",
     // Unpopped 0.79.0: the wgmma fence, NVIDIA like the rest of the family.
     "WgmmaFence",
     // Unpopped 0.67.0: CUDA dynamic parallelism. Only a CUDA target may spell it (patent note on the statement).
@@ -227,7 +230,12 @@ impl Backend for Sycl {
             | ElementKind::I256
             | ElementKind::U256
             | ElementKind::F8E3M4
-            | ElementKind::F8UE4M3 => DtypeSupport::Unsupported,
+            | ElementKind::F8UE4M3
+            // Unpopped 0.143.x: declined by name, same reason (v1 computes f32/f64/i32/i64 only).
+            | ElementKind::Fp8E4M3B15
+            | ElementKind::F8UE5M3
+            | ElementKind::I2
+            | ElementKind::U2 => DtypeSupport::Unsupported,
         }
     }
 
