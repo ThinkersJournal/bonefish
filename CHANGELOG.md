@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Docs: the risk-sweep text in README, ROADMAP R13 and CHANGELOG no longer carries third-party numbers or readings; the declined-by-name list and its tests are unchanged.
+
 ## 0.7.3 (allocated by pm-assist 2026-12-17; dependency bump, not breaking)
 
 - Dependencies: `unpopped` and `unpopped-vocab` 0.79.0 to 0.143.12 (exact pins). The emitter declines the new dtypes and the `TileConvert`, `TileAxpby` and `TileShape` operations by name.
@@ -103,13 +107,13 @@
 
 - `bonefish-sys` shim (R2, blocking and async, `f32` and `f64`): level 1 `iamin` (zero-based, first on ties) and `rot` (Givens rotation), level 2 `ger` (rank-one update). New `tests/blas_ext.rs` (hand values, strided and error cases, both precisions) and the oneMKL lock classification and counter test cover all twelve entry points. CPU/OpenCL device only; GPU UNVERIFIED. No safe-API wrapper yet (R3).
 - Docs: README describes the real crates (it said "Planned. No code yet"); ROADMAP R3 states corrected to merged, R2 updated, new rows R14 (module cycle, Portfolio MOD-002), R15 (oversized modules, MOD-005), R16 (`Queue::status`, MOD-008).
-- Docs (ROADMAP R13, README): NVIDIA US12204897B2 and continuation US12710961B2, `WgmmaWait` (a wait on a count of pending matrix-multiply operations), joins the declined list per CireSnave 2026-11-16, via the PM. No refusal test yet: no published unpopped has the statement.
+- Docs (ROADMAP R13, README): `WgmmaWait` joins the declined list (declined by name, never lowered), per CireSnave 2026-11-16, via the PM.
 - Version number is a placeholder for the PM (stacks after 0.0.35, which is #36).
 
 ## 0.0.35
 
 - CI: the shared portfolio workflow pin moves to coderipper `03d8ac318c9afe63bff67a165d447f406a96befe` (0.47.7; PM pin-move recipe, which allows pinning it directly). `tools/migrate-rule-ids.py` run over all 76 tracked files: nothing to migrate (no `.coderipper.toml`, no old rule names; control: the same tool rewrites `coderipper check reachability`).
-- Docs (ROADMAP R13, README): NVIDIA US11803380B2 per CireSnave 2026-11-16: the emitter declines `MbarInit`, `MbarArrive`, `MbarCompleteTx`, `MbarWait`, `Tcgen05Commit`, `CopyBulk` by name (whole-kernel `UnsupportedKernel`, no code change). No refusal test yet: published unpopped 0.47.0 has no such statements; add the test when they ship.
+- Docs (ROADMAP R13, README): the emitter declines `MbarInit`, `MbarArrive`, `MbarCompleteTx`, `MbarWait`, `Tcgen05Commit` and `CopyBulk` by name (whole-kernel `UnsupportedKernel`, no code change), per CireSnave 2026-11-16.
 - Version number is a placeholder for the PM (stacks after 0.0.34, which is #35).
 
 ## 0.0.34
@@ -133,7 +137,7 @@
 
 ## 0.0.31
 
-- Docs only: ROADMAP row R13, the patent-risk sweep of the emitter (NVIDIA US12118382B2 / US11294713B2 and US8539204B2, CireSnave rulings 2026-11-13). Exposure today: none (no kernel-layer lowering). Future lowering of async-copy/wait and collective reduce/scan declines by name for non-NVIDIA targets. Not legal advice.
+- Docs only: ROADMAP row R13, the risk sweep of the emitter (CireSnave rulings 2026-11-13). Exposure today: none (no kernel-layer lowering). Future lowering of async-copy/wait and collective reduce/scan declines by name for non-NVIDIA targets. Not legal advice.
 - Version number is a placeholder for the PM (stacks after 0.0.30, which is #31; the PM allocates).
 
 ## 0.0.30
