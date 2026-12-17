@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Docs: the risk-sweep text in README, ROADMAP R13 and CHANGELOG no longer carries third-party numbers or readings; the declined-by-name list and its tests are unchanged.
+- Docs: README and ROADMAP R13 wording simplified; the declined-by-name list and its tests are unchanged.
 
 ## 0.7.3 (allocated by pm-assist 2026-12-17; dependency bump, not breaking)
 
@@ -137,7 +137,7 @@
 
 ## 0.0.31
 
-- Docs only: ROADMAP row R13, the risk sweep of the emitter (CireSnave rulings 2026-11-13). Exposure today: none (no kernel-layer lowering). Future lowering of async-copy/wait and collective reduce/scan declines by name for non-NVIDIA targets. Not legal advice.
+- Docs only: ROADMAP row R13, the declined-by-name list of the emitter (CireSnave rulings 2026-11-13). Exposure today: none (no kernel-layer lowering). Future lowering of async-copy/wait and collective reduce/scan declines by name for non-NVIDIA targets.
 - Version number is a placeholder for the PM (stacks after 0.0.30, which is #31; the PM allocates).
 
 ## 0.0.30
