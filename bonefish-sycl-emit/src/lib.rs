@@ -151,7 +151,7 @@ impl Backend for Sycl {
         // counterpart here is named in the reason at any depth (NVIDIA mbarrier / bulk-copy / wgmma /
         // tcgen05; CireSnave 2026-11-16 patent note on unpopped's `Stmt::MbarInit`).
         // A wide integer (unpopped 0.61.3+ computes I128/U128/I256/U256) is refused by dtype name;
-        // lowering it is held (carry-flag emit-lowering hold, Intel US11531542B2).
+        // lowering it is held (carry-flag emit-lowering hold).
         if let Some(dt) = find_wide_dtype(kernel) {
             return Err(LowerError::UnsupportedKernel {
                 detail: format!(
