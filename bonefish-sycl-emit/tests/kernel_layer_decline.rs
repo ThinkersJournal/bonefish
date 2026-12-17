@@ -81,6 +81,9 @@ const DECLINED: &[&str] = &[
     "TileMma",
     "TileFill",
     "TileStore",
+    "TileConvert",
+    "TileAxpby",
+    "TileShape",
     "WgmmaFence",
     "LaunchGrid",
 ];
@@ -122,6 +125,10 @@ fn every_stmt_fixture_is_valid_and_refused_and_declined_ones_by_name() {
         // The 0.79.0 `Wgmma` fixture opens with a fence, which would be named first: drop it so `Wgmma` is tested.
         if *name == "Wgmma" {
             k.body.0.retain(|s| !matches!(s, Stmt::WgmmaFence));
+        }
+        // The 0.143 `TileConvert` fixture opens with a `TileFill`: drop it so `TileConvert` is named.
+        if matches!(*name, "TileConvert" | "TileAxpby" | "TileShape") {
+            k.body.0.retain(|s| !matches!(s, Stmt::TileFill { .. }));
         }
         let wrap = |depth: u8| -> KernelFn {
             let mut w = k.clone();
