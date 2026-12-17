@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.7.3 (allocated by pm-assist 2026-12-17; dependency bump, not breaking)
+
+- Dependencies: `unpopped` and `unpopped-vocab` 0.79.0 to 0.143.12 (exact pins). The emitter declines the new dtypes and the `TileConvert`, `TileAxpby` and `TileShape` operations by name.
+
 ## 0.7.2 (2026-12-17 (allocated by pm-assist; CI only))
 
 - CI: the `deny` job's cargo-deny action is repinned to the composite action's fixed defaults (`--all-features`, the Docker action's argument order).
