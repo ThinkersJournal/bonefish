@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.7.5] — 2026-12-18 (allocated by pm-assist; additive, not breaking)
+
+- R2: shim `sbmv` (symmetric band matrix-vector) and `spmv` (packed symmetric matrix-vector), single and double precision, blocking and async, with tests. CPU and OpenCL only.
+
 ## [0.7.4] — 2026-12-17 (docs; not breaking)
 
 - Docs: README and ROADMAP R13 wording simplified; the declined-by-name list and its tests are unchanged.
