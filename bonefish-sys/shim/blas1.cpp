@@ -138,6 +138,12 @@ BF_API int32_t bf_ssbmv(void *q, int32_t uplo, int64_t n, int64_t k, float alpha
   });
 }
 
+BF_API int32_t bf_sspmv(void *q, int32_t uplo, int64_t n, float alpha, const float * a, const float * x, int64_t incx, float beta, float * y, int64_t incy) {
+  return bf::guard_blocking(bf::Q(q), *bf::Store(q), [&] {
+    blas::spmv(bf::Q(q), U(uplo), n, alpha, a, x, incx, beta, y, incy).wait();
+  });
+}
+
 BF_API int32_t bf_drotm(void *q, int64_t n, double * x, int64_t incx, double * y, int64_t incy, double * param) {
   return bf::guard_blocking(bf::Q(q), *bf::Store(q), [&] {
     blas::rotm(bf::Q(q), n, x, incx, y, incy, param).wait();
@@ -183,6 +189,12 @@ BF_API int32_t bf_dgbmv(void *q, int32_t trans, int64_t m, int64_t n, int64_t kl
 BF_API int32_t bf_dsbmv(void *q, int32_t uplo, int64_t n, int64_t k, double alpha, const double * a, int64_t lda, const double * x, int64_t incx, double beta, double * y, int64_t incy) {
   return bf::guard_blocking(bf::Q(q), *bf::Store(q), [&] {
     blas::sbmv(bf::Q(q), U(uplo), n, k, alpha, a, lda, x, incx, beta, y, incy).wait();
+  });
+}
+
+BF_API int32_t bf_dspmv(void *q, int32_t uplo, int64_t n, double alpha, const double * a, const double * x, int64_t incx, double beta, double * y, int64_t incy) {
+  return bf::guard_blocking(bf::Q(q), *bf::Store(q), [&] {
+    blas::spmv(bf::Q(q), U(uplo), n, alpha, a, x, incx, beta, y, incy).wait();
   });
 }
 

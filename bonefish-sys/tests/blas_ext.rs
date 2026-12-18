@@ -438,3 +438,42 @@ macro_rules! sbmv_tests {
 
 sbmv_tests!(sbmv_single, f32, bf_ssbmv, bf_ssbmv_async);
 sbmv_tests!(sbmv_double, f64, bf_dsbmv, bf_dsbmv_async);
+
+// `?spmv`: packed symmetric matrix-vector product. A = [[1, 2, 0], [2, 4, 5], [0, 5, 7]].
+macro_rules! spmv_tests {
+    ($m:ident, $t:ty, $spmv:ident, $spmv_a:ident) => {
+        mod $m {
+            use super::*;
+            const NO: *const *mut c_void = std::ptr::null();
+
+            #[test]
+            fn spmv_reads_one_packed_triangle() {
+                let q = cpu_queue();
+                let x = Usm::new(q, &[1.0 as $t, 2.0, 3.0]);
+                // upper packed, column by column: a00 | a01 a11 | a02 a12 a22
+                let up = Usm::new(q, &[1.0 as $t, 2.0, 4.0, 0.0, 5.0, 7.0]);
+                let y = Usm::new(q, &[9.0 as $t; 3]);
+                assert_eq!(
+                    unsafe { $spmv(q, 0, 3, 1.0, up.p, x.p, 1, 0.0, y.p, 1) },
+                    0,
+                    "{}",
+                    err()
+                );
+                assert_eq!(y.read(), vec![5.0, 25.0, 31.0]);
+                // lower packed: a00 a10 a20 | a11 a21 | a22
+                let lo = Usm::new(q, &[1.0 as $t, 2.0, 0.0, 4.0, 5.0, 7.0]);
+                let y2 = Usm::new(q, &[9.0 as $t; 3]);
+                wait_free(
+                    unsafe { $spmv_a(q, 1, 3, 1.0, lo.p, x.p, 1, 0.0, y2.p, 1, NO, 0) },
+                    "spmv",
+                );
+                assert_eq!(y2.read(), vec![5.0, 25.0, 31.0]);
+                drop((x, up, y, lo, y2));
+                unsafe { bf_queue_free(q) };
+            }
+        }
+    };
+}
+
+spmv_tests!(spmv_single, f32, bf_sspmv, bf_sspmv_async);
+spmv_tests!(spmv_double, f64, bf_dspmv, bf_dspmv_async);

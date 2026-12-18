@@ -224,6 +224,12 @@ BF_API void *bf_ssbmv_async(void *q, int32_t uplo, int64_t n, int64_t k, float a
   });
 }
 
+BF_API void *bf_sspmv_async(void *q, int32_t uplo, int64_t n, float alpha, const float * a, const float * x, int64_t incx, float beta, float * y, int64_t incy, void *const *deps, int64_t n_deps) {
+  return submit(q, [&] {
+    return blas::spmv(bf::Q(q), U(uplo), n, alpha, a, x, incx, beta, y, incy, bf::deps_chained(*bf::Store(q), deps, n_deps));
+  });
+}
+
 BF_API void *bf_drotm_async(void *q, int64_t n, double * x, int64_t incx, double * y, int64_t incy, double * param, void *const *deps, int64_t n_deps) {
   return submit(q, [&] {
     return blas::rotm(bf::Q(q), n, x, incx, y, incy, param, bf::deps_chained(*bf::Store(q), deps, n_deps));
@@ -269,6 +275,12 @@ BF_API void *bf_dgbmv_async(void *q, int32_t trans, int64_t m, int64_t n, int64_
 BF_API void *bf_dsbmv_async(void *q, int32_t uplo, int64_t n, int64_t k, double alpha, const double * a, int64_t lda, const double * x, int64_t incx, double beta, double * y, int64_t incy, void *const *deps, int64_t n_deps) {
   return submit(q, [&] {
     return blas::sbmv(bf::Q(q), U(uplo), n, k, alpha, a, lda, x, incx, beta, y, incy, bf::deps_chained(*bf::Store(q), deps, n_deps));
+  });
+}
+
+BF_API void *bf_dspmv_async(void *q, int32_t uplo, int64_t n, double alpha, const double * a, const double * x, int64_t incx, double beta, double * y, int64_t incy, void *const *deps, int64_t n_deps) {
+  return submit(q, [&] {
+    return blas::spmv(bf::Q(q), U(uplo), n, alpha, a, x, incx, beta, y, incy, bf::deps_chained(*bf::Store(q), deps, n_deps));
   });
 }
 

@@ -112,6 +112,19 @@ unsafe extern "C" {
         incy: i64,
     ) -> i32;
     #[allow(clippy::too_many_arguments)]
+    pub fn bf_sspmv(
+        q: *mut c_void,
+        uplo: i32,
+        n: i64,
+        alpha: f32,
+        a: *const f32,
+        x: *const f32,
+        incx: i64,
+        beta: f32,
+        y: *mut f32,
+        incy: i64,
+    ) -> i32;
+    #[allow(clippy::too_many_arguments)]
     pub fn bf_dsymv(
         q: *mut c_void,
         uplo: i32,
@@ -199,6 +212,19 @@ unsafe extern "C" {
         alpha: f64,
         a: *const f64,
         lda: i64,
+        x: *const f64,
+        incx: i64,
+        beta: f64,
+        y: *mut f64,
+        incy: i64,
+    ) -> i32;
+    #[allow(clippy::too_many_arguments)]
+    pub fn bf_dspmv(
+        q: *mut c_void,
+        uplo: i32,
+        n: i64,
+        alpha: f64,
+        a: *const f64,
         x: *const f64,
         incx: i64,
         beta: f64,
@@ -372,6 +398,21 @@ unsafe extern "C" {
         n_deps: i64,
     ) -> *mut c_void;
     #[allow(clippy::too_many_arguments)]
+    pub fn bf_sspmv_async(
+        q: *mut c_void,
+        uplo: i32,
+        n: i64,
+        alpha: f32,
+        a: *const f32,
+        x: *const f32,
+        incx: i64,
+        beta: f32,
+        y: *mut f32,
+        incy: i64,
+        deps: *const *mut c_void,
+        n_deps: i64,
+    ) -> *mut c_void;
+    #[allow(clippy::too_many_arguments)]
     pub fn bf_dsymv_async(
         q: *mut c_void,
         uplo: i32,
@@ -471,6 +512,21 @@ unsafe extern "C" {
         alpha: f64,
         a: *const f64,
         lda: i64,
+        x: *const f64,
+        incx: i64,
+        beta: f64,
+        y: *mut f64,
+        incy: i64,
+        deps: *const *mut c_void,
+        n_deps: i64,
+    ) -> *mut c_void;
+    #[allow(clippy::too_many_arguments)]
+    pub fn bf_dspmv_async(
+        q: *mut c_void,
+        uplo: i32,
+        n: i64,
+        alpha: f64,
+        a: *const f64,
         x: *const f64,
         incx: i64,
         beta: f64,
