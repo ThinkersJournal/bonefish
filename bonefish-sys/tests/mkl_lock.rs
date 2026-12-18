@@ -137,6 +137,16 @@ const MKL_FUNCS: &[&str] = &[
     "bf_ssbmv_async",
     "bf_sspmv",
     "bf_sspmv_async",
+    "bf_stbmv",
+    "bf_stbmv_async",
+    "bf_stbsv",
+    "bf_stbsv_async",
+    "bf_stpmv",
+    "bf_stpmv_async",
+    "bf_stpsv",
+    "bf_stpsv_async",
+    "bf_sspr",
+    "bf_sspr_async",
     "bf_drotm",
     "bf_drotm_async",
     "bf_dsymv",
@@ -155,6 +165,16 @@ const MKL_FUNCS: &[&str] = &[
     "bf_dsbmv_async",
     "bf_dspmv",
     "bf_dspmv_async",
+    "bf_dtbmv",
+    "bf_dtbmv_async",
+    "bf_dtbsv",
+    "bf_dtbsv_async",
+    "bf_dtpmv",
+    "bf_dtpmv_async",
+    "bf_dtpsv",
+    "bf_dtpsv_async",
+    "bf_dspr",
+    "bf_dspr_async",
     "bf_ssymm",
     "bf_ssymm_async",
     "bf_ssyrk",
@@ -952,14 +972,24 @@ mod counter {
             bf_ssyrk, bf_ssyrk_async, (0, 0, 2, 1, 1.0, mp, 2, 0.0, yp, 2), (0, 0, 2, 1, 1.0, mp, 2, 0.0, yp, 2);
             bf_ssyr2k, bf_ssyr2k_async, (0, 0, 2, 1, 1.0, mp, 2, xp, 2, 0.0, yp, 2), (0, 0, 2, 1, 1.0, mp, 2, xp, 2, 0.0, yp, 2);
             bf_strmm, bf_strmm_async, (0, 0, 0, 0, 2, 2, 1.0, mp, 2, xp, 2), (0, 0, 0, 0, 2, 2, 1.0, mp, 2, xp, 2);
-            bf_strsm, bf_strsm_async, (0, 0, 0, 0, 2, 2, 1.0, mp, 2, xp, 2), (0, 0, 0, 0, 2, 2, 1.0, mp, 2, xp, 2)
+            bf_strsm, bf_strsm_async, (0, 0, 0, 0, 2, 2, 1.0, mp, 2, xp, 2), (0, 0, 0, 0, 2, 2, 1.0, mp, 2, xp, 2);
+            bf_stbmv, bf_stbmv_async, (0, 0, 0, 2, 0, mp, 1, xp, 1), (0, 0, 0, 2, 0, mp, 1, xp, 1);
+            bf_stbsv, bf_stbsv_async, (0, 0, 0, 2, 0, mp, 1, xp, 1), (0, 0, 0, 2, 0, mp, 1, xp, 1);
+            bf_stpmv, bf_stpmv_async, (0, 0, 0, 2, mp, xp, 1), (0, 0, 0, 2, mp, xp, 1);
+            bf_stpsv, bf_stpsv_async, (0, 0, 0, 2, mp, xp, 1), (0, 0, 0, 2, mp, xp, 1);
+            bf_sspr, bf_sspr_async, (0, 2, 1.0, xp, 1, mp), (0, 2, 1.0, xp, 1, mp)
         );
         l3_calls!(f64, xp, yp, mp,
             bf_dsymm, bf_dsymm_async, (0, 0, 2, 2, 1.0, mp, 2, xp, 2, 0.0, yp, 2), (0, 0, 2, 2, 1.0, mp, 2, xp, 2, 0.0, yp, 2);
             bf_dsyrk, bf_dsyrk_async, (0, 0, 2, 1, 1.0, mp, 2, 0.0, yp, 2), (0, 0, 2, 1, 1.0, mp, 2, 0.0, yp, 2);
             bf_dsyr2k, bf_dsyr2k_async, (0, 0, 2, 1, 1.0, mp, 2, xp, 2, 0.0, yp, 2), (0, 0, 2, 1, 1.0, mp, 2, xp, 2, 0.0, yp, 2);
             bf_dtrmm, bf_dtrmm_async, (0, 0, 0, 0, 2, 2, 1.0, mp, 2, xp, 2), (0, 0, 0, 0, 2, 2, 1.0, mp, 2, xp, 2);
-            bf_dtrsm, bf_dtrsm_async, (0, 0, 0, 0, 2, 2, 1.0, mp, 2, xp, 2), (0, 0, 0, 0, 2, 2, 1.0, mp, 2, xp, 2)
+            bf_dtrsm, bf_dtrsm_async, (0, 0, 0, 0, 2, 2, 1.0, mp, 2, xp, 2), (0, 0, 0, 0, 2, 2, 1.0, mp, 2, xp, 2);
+            bf_dtbmv, bf_dtbmv_async, (0, 0, 0, 2, 0, mp, 1, xp, 1), (0, 0, 0, 2, 0, mp, 1, xp, 1);
+            bf_dtbsv, bf_dtbsv_async, (0, 0, 0, 2, 0, mp, 1, xp, 1), (0, 0, 0, 2, 0, mp, 1, xp, 1);
+            bf_dtpmv, bf_dtpmv_async, (0, 0, 0, 2, mp, xp, 1), (0, 0, 0, 2, mp, xp, 1);
+            bf_dtpsv, bf_dtpsv_async, (0, 0, 0, 2, mp, xp, 1), (0, 0, 0, 2, mp, xp, 1);
+            bf_dspr, bf_dspr_async, (0, 2, 1.0, xp, 1, mp), (0, 2, 1.0, xp, 1, mp)
         );
 
         // Complex level 3 (non-blocking only): c and z symm, hemm, syrk, herk, syr2k, her2k, trmm, trsm.
