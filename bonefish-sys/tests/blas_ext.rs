@@ -398,3 +398,43 @@ l2_tests!(
     bf_dtrsv_async,
     bf_dgbmv_async
 );
+
+// `?sbmv`: symmetric band matrix-vector product. A = [[1, 2, 0], [2, 4, 5], [0, 5, 7]], k = 1, lda = 2.
+// The band cell that belongs to no matrix entry holds a sentinel (99) that must not be read.
+macro_rules! sbmv_tests {
+    ($m:ident, $t:ty, $sbmv:ident, $sbmv_a:ident) => {
+        mod $m {
+            use super::*;
+            const NO: *const *mut c_void = std::ptr::null();
+
+            #[test]
+            fn sbmv_reads_one_triangle_of_band_storage() {
+                let q = cpu_queue();
+                let x = Usm::new(q, &[1.0 as $t, 1.0, 1.0]);
+                // upper: column j holds rows j-1..j at index (k + i - j); (0, 0) is unused.
+                let up = Usm::new(q, &[99.0 as $t, 1.0, 2.0, 4.0, 5.0, 7.0]);
+                let y = Usm::new(q, &[9.0 as $t; 3]);
+                assert_eq!(
+                    unsafe { $sbmv(q, 0, 3, 1, 1.0, up.p, 2, x.p, 1, 0.0, y.p, 1) },
+                    0,
+                    "{}",
+                    err()
+                );
+                assert_eq!(y.read(), vec![3.0, 11.0, 12.0]);
+                // lower: column j holds rows j..j+1 at index (i - j); (2, 2)'s partner is unused.
+                let lo = Usm::new(q, &[1.0 as $t, 2.0, 4.0, 5.0, 7.0, 99.0]);
+                let y2 = Usm::new(q, &[9.0 as $t; 3]);
+                wait_free(
+                    unsafe { $sbmv_a(q, 1, 3, 1, 1.0, lo.p, 2, x.p, 1, 0.0, y2.p, 1, NO, 0) },
+                    "sbmv",
+                );
+                assert_eq!(y2.read(), vec![3.0, 11.0, 12.0]);
+                drop((x, up, y, lo, y2));
+                unsafe { bf_queue_free(q) };
+            }
+        }
+    };
+}
+
+sbmv_tests!(sbmv_single, f32, bf_ssbmv, bf_ssbmv_async);
+sbmv_tests!(sbmv_double, f64, bf_dsbmv, bf_dsbmv_async);

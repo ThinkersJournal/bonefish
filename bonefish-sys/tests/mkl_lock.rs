@@ -133,6 +133,8 @@ const MKL_FUNCS: &[&str] = &[
     "bf_strsv_async",
     "bf_sgbmv",
     "bf_sgbmv_async",
+    "bf_ssbmv",
+    "bf_ssbmv_async",
     "bf_drotm",
     "bf_drotm_async",
     "bf_dsymv",
@@ -147,6 +149,8 @@ const MKL_FUNCS: &[&str] = &[
     "bf_dtrsv_async",
     "bf_dgbmv",
     "bf_dgbmv_async",
+    "bf_dsbmv",
+    "bf_dsbmv_async",
     "bf_ssymm",
     "bf_ssymm_async",
     "bf_ssyrk",
@@ -794,7 +798,7 @@ mod counter {
 
         // rotm, symv, syr, syr2, trmv, trsv, gbmv: blocking and non-blocking, both precisions.
         macro_rules! l2_calls {
-            ($t:ty, $rotm:ident, $symv:ident, $syr:ident, $syr2:ident, $trmv:ident, $trsv:ident, $gbmv:ident, $rotm_a:ident, $symv_a:ident, $syr_a:ident, $syr2_a:ident, $trmv_a:ident, $trsv_a:ident, $gbmv_a:ident) => {{
+            ($t:ty, $rotm:ident, $symv:ident, $syr:ident, $syr2:ident, $trmv:ident, $trsv:ident, $gbmv:ident, $rotm_a:ident, $symv_a:ident, $syr_a:ident, $syr2_a:ident, $trmv_a:ident, $trsv_a:ident, $gbmv_a:ident, $sbmv:ident, $sbmv_a:ident) => {{
                 let sz = std::mem::size_of::<$t>() as i64;
                 let (x, y, m) = (
                     Usm::new(q, 16 * sz),
@@ -858,6 +862,12 @@ mod counter {
                     $gbmv(q, 0, 2, 2, 0, 0, 1.0, mp, 1, xp, 1, 0.0, yp, 1),
                     $gbmv_a(q, 0, 2, 2, 0, 0, 1.0, mp, 1, xp, 1, 0.0, yp, 1, none, 0)
                 );
+                pair!(
+                    $sbmv,
+                    $sbmv_a,
+                    $sbmv(q, 0, 2, 0, 1.0, mp, 1, xp, 1, 0.0, yp, 1),
+                    $sbmv_a(q, 0, 2, 0, 1.0, mp, 1, xp, 1, 0.0, yp, 1, none, 0)
+                );
             }};
         }
         l2_calls!(
@@ -875,7 +885,9 @@ mod counter {
             bf_ssyr2_async,
             bf_strmv_async,
             bf_strsv_async,
-            bf_sgbmv_async
+            bf_sgbmv_async,
+            bf_ssbmv,
+            bf_ssbmv_async
         );
         l2_calls!(
             f64,
@@ -892,7 +904,9 @@ mod counter {
             bf_dsyr2_async,
             bf_dtrmv_async,
             bf_dtrsv_async,
-            bf_dgbmv_async
+            bf_dgbmv_async,
+            bf_dsbmv,
+            bf_dsbmv_async
         );
 
         // symm, syrk, syr2k, trmm, trsm: blocking and non-blocking, both precisions.
