@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.7.6] — 2026-12-19 (allocated by pm-assist; additive, not breaking)
+
+- R2: shim `tbmv`, `tbsv`, `tpmv`, `tpsv` and `spr`; R7 second sweep harness and results; lock refresh (no direct dependency change).
+
 ## [0.7.5] — 2026-12-18 (allocated by pm-assist; additive, not breaking)
 
 - R2: shim `sbmv` (symmetric band matrix-vector) and `spmv` (packed symmetric matrix-vector), single and double precision, blocking and async, with tests. CPU and OpenCL only.
