@@ -144,6 +144,36 @@ BF_API int32_t bf_sspmv(void *q, int32_t uplo, int64_t n, float alpha, const flo
   });
 }
 
+BF_API int32_t bf_stbmv(void *q, int32_t uplo, int32_t trans, int32_t diag, int64_t n, int64_t k, const float * a, int64_t lda, float * x, int64_t incx) {
+  return bf::guard_blocking(bf::Q(q), *bf::Store(q), [&] {
+    blas::tbmv(bf::Q(q), U(uplo), T(trans), D(diag), n, k, a, lda, x, incx).wait();
+  });
+}
+
+BF_API int32_t bf_stbsv(void *q, int32_t uplo, int32_t trans, int32_t diag, int64_t n, int64_t k, const float * a, int64_t lda, float * x, int64_t incx) {
+  return bf::guard_blocking(bf::Q(q), *bf::Store(q), [&] {
+    blas::tbsv(bf::Q(q), U(uplo), T(trans), D(diag), n, k, a, lda, x, incx).wait();
+  });
+}
+
+BF_API int32_t bf_stpmv(void *q, int32_t uplo, int32_t trans, int32_t diag, int64_t n, const float * a, float * x, int64_t incx) {
+  return bf::guard_blocking(bf::Q(q), *bf::Store(q), [&] {
+    blas::tpmv(bf::Q(q), U(uplo), T(trans), D(diag), n, a, x, incx).wait();
+  });
+}
+
+BF_API int32_t bf_stpsv(void *q, int32_t uplo, int32_t trans, int32_t diag, int64_t n, const float * a, float * x, int64_t incx) {
+  return bf::guard_blocking(bf::Q(q), *bf::Store(q), [&] {
+    blas::tpsv(bf::Q(q), U(uplo), T(trans), D(diag), n, a, x, incx).wait();
+  });
+}
+
+BF_API int32_t bf_sspr(void *q, int32_t uplo, int64_t n, float alpha, const float * x, int64_t incx, float * a) {
+  return bf::guard_blocking(bf::Q(q), *bf::Store(q), [&] {
+    blas::spr(bf::Q(q), U(uplo), n, alpha, x, incx, a).wait();
+  });
+}
+
 BF_API int32_t bf_drotm(void *q, int64_t n, double * x, int64_t incx, double * y, int64_t incy, double * param) {
   return bf::guard_blocking(bf::Q(q), *bf::Store(q), [&] {
     blas::rotm(bf::Q(q), n, x, incx, y, incy, param).wait();
@@ -195,6 +225,36 @@ BF_API int32_t bf_dsbmv(void *q, int32_t uplo, int64_t n, int64_t k, double alph
 BF_API int32_t bf_dspmv(void *q, int32_t uplo, int64_t n, double alpha, const double * a, const double * x, int64_t incx, double beta, double * y, int64_t incy) {
   return bf::guard_blocking(bf::Q(q), *bf::Store(q), [&] {
     blas::spmv(bf::Q(q), U(uplo), n, alpha, a, x, incx, beta, y, incy).wait();
+  });
+}
+
+BF_API int32_t bf_dtbmv(void *q, int32_t uplo, int32_t trans, int32_t diag, int64_t n, int64_t k, const double * a, int64_t lda, double * x, int64_t incx) {
+  return bf::guard_blocking(bf::Q(q), *bf::Store(q), [&] {
+    blas::tbmv(bf::Q(q), U(uplo), T(trans), D(diag), n, k, a, lda, x, incx).wait();
+  });
+}
+
+BF_API int32_t bf_dtbsv(void *q, int32_t uplo, int32_t trans, int32_t diag, int64_t n, int64_t k, const double * a, int64_t lda, double * x, int64_t incx) {
+  return bf::guard_blocking(bf::Q(q), *bf::Store(q), [&] {
+    blas::tbsv(bf::Q(q), U(uplo), T(trans), D(diag), n, k, a, lda, x, incx).wait();
+  });
+}
+
+BF_API int32_t bf_dtpmv(void *q, int32_t uplo, int32_t trans, int32_t diag, int64_t n, const double * a, double * x, int64_t incx) {
+  return bf::guard_blocking(bf::Q(q), *bf::Store(q), [&] {
+    blas::tpmv(bf::Q(q), U(uplo), T(trans), D(diag), n, a, x, incx).wait();
+  });
+}
+
+BF_API int32_t bf_dtpsv(void *q, int32_t uplo, int32_t trans, int32_t diag, int64_t n, const double * a, double * x, int64_t incx) {
+  return bf::guard_blocking(bf::Q(q), *bf::Store(q), [&] {
+    blas::tpsv(bf::Q(q), U(uplo), T(trans), D(diag), n, a, x, incx).wait();
+  });
+}
+
+BF_API int32_t bf_dspr(void *q, int32_t uplo, int64_t n, double alpha, const double * x, int64_t incx, double * a) {
+  return bf::guard_blocking(bf::Q(q), *bf::Store(q), [&] {
+    blas::spr(bf::Q(q), U(uplo), n, alpha, x, incx, a).wait();
   });
 }
 

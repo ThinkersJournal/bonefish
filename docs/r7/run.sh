@@ -17,4 +17,6 @@ for variant in "default:" "precise:-ffp-model=precise" "no-fast-math:-fno-fast-m
   # shellcheck disable=SC2086
   icpx -fsycl -O2 $flags sweep.cpp -o "sweep_$name$EXE" || exit 1
   "./sweep_$name$EXE" || exit 1
+  icpx -fsycl -O2 $flags sweep2.cpp -o "sweep2_$name$EXE" || exit 1
+  "./sweep2_$name$EXE" || exit 1
 done

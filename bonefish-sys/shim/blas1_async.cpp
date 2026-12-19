@@ -230,6 +230,36 @@ BF_API void *bf_sspmv_async(void *q, int32_t uplo, int64_t n, float alpha, const
   });
 }
 
+BF_API void *bf_stbmv_async(void *q, int32_t uplo, int32_t trans, int32_t diag, int64_t n, int64_t k, const float * a, int64_t lda, float * x, int64_t incx, void *const *deps, int64_t n_deps) {
+  return submit(q, [&] {
+    return blas::tbmv(bf::Q(q), U(uplo), T(trans), D(diag), n, k, a, lda, x, incx, bf::deps_chained(*bf::Store(q), deps, n_deps));
+  });
+}
+
+BF_API void *bf_stbsv_async(void *q, int32_t uplo, int32_t trans, int32_t diag, int64_t n, int64_t k, const float * a, int64_t lda, float * x, int64_t incx, void *const *deps, int64_t n_deps) {
+  return submit(q, [&] {
+    return blas::tbsv(bf::Q(q), U(uplo), T(trans), D(diag), n, k, a, lda, x, incx, bf::deps_chained(*bf::Store(q), deps, n_deps));
+  });
+}
+
+BF_API void *bf_stpmv_async(void *q, int32_t uplo, int32_t trans, int32_t diag, int64_t n, const float * a, float * x, int64_t incx, void *const *deps, int64_t n_deps) {
+  return submit(q, [&] {
+    return blas::tpmv(bf::Q(q), U(uplo), T(trans), D(diag), n, a, x, incx, bf::deps_chained(*bf::Store(q), deps, n_deps));
+  });
+}
+
+BF_API void *bf_stpsv_async(void *q, int32_t uplo, int32_t trans, int32_t diag, int64_t n, const float * a, float * x, int64_t incx, void *const *deps, int64_t n_deps) {
+  return submit(q, [&] {
+    return blas::tpsv(bf::Q(q), U(uplo), T(trans), D(diag), n, a, x, incx, bf::deps_chained(*bf::Store(q), deps, n_deps));
+  });
+}
+
+BF_API void *bf_sspr_async(void *q, int32_t uplo, int64_t n, float alpha, const float * x, int64_t incx, float * a, void *const *deps, int64_t n_deps) {
+  return submit(q, [&] {
+    return blas::spr(bf::Q(q), U(uplo), n, alpha, x, incx, a, bf::deps_chained(*bf::Store(q), deps, n_deps));
+  });
+}
+
 BF_API void *bf_drotm_async(void *q, int64_t n, double * x, int64_t incx, double * y, int64_t incy, double * param, void *const *deps, int64_t n_deps) {
   return submit(q, [&] {
     return blas::rotm(bf::Q(q), n, x, incx, y, incy, param, bf::deps_chained(*bf::Store(q), deps, n_deps));
@@ -281,6 +311,36 @@ BF_API void *bf_dsbmv_async(void *q, int32_t uplo, int64_t n, int64_t k, double 
 BF_API void *bf_dspmv_async(void *q, int32_t uplo, int64_t n, double alpha, const double * a, const double * x, int64_t incx, double beta, double * y, int64_t incy, void *const *deps, int64_t n_deps) {
   return submit(q, [&] {
     return blas::spmv(bf::Q(q), U(uplo), n, alpha, a, x, incx, beta, y, incy, bf::deps_chained(*bf::Store(q), deps, n_deps));
+  });
+}
+
+BF_API void *bf_dtbmv_async(void *q, int32_t uplo, int32_t trans, int32_t diag, int64_t n, int64_t k, const double * a, int64_t lda, double * x, int64_t incx, void *const *deps, int64_t n_deps) {
+  return submit(q, [&] {
+    return blas::tbmv(bf::Q(q), U(uplo), T(trans), D(diag), n, k, a, lda, x, incx, bf::deps_chained(*bf::Store(q), deps, n_deps));
+  });
+}
+
+BF_API void *bf_dtbsv_async(void *q, int32_t uplo, int32_t trans, int32_t diag, int64_t n, int64_t k, const double * a, int64_t lda, double * x, int64_t incx, void *const *deps, int64_t n_deps) {
+  return submit(q, [&] {
+    return blas::tbsv(bf::Q(q), U(uplo), T(trans), D(diag), n, k, a, lda, x, incx, bf::deps_chained(*bf::Store(q), deps, n_deps));
+  });
+}
+
+BF_API void *bf_dtpmv_async(void *q, int32_t uplo, int32_t trans, int32_t diag, int64_t n, const double * a, double * x, int64_t incx, void *const *deps, int64_t n_deps) {
+  return submit(q, [&] {
+    return blas::tpmv(bf::Q(q), U(uplo), T(trans), D(diag), n, a, x, incx, bf::deps_chained(*bf::Store(q), deps, n_deps));
+  });
+}
+
+BF_API void *bf_dtpsv_async(void *q, int32_t uplo, int32_t trans, int32_t diag, int64_t n, const double * a, double * x, int64_t incx, void *const *deps, int64_t n_deps) {
+  return submit(q, [&] {
+    return blas::tpsv(bf::Q(q), U(uplo), T(trans), D(diag), n, a, x, incx, bf::deps_chained(*bf::Store(q), deps, n_deps));
+  });
+}
+
+BF_API void *bf_dspr_async(void *q, int32_t uplo, int64_t n, double alpha, const double * x, int64_t incx, double * a, void *const *deps, int64_t n_deps) {
+  return submit(q, [&] {
+    return blas::spr(bf::Q(q), U(uplo), n, alpha, x, incx, a, bf::deps_chained(*bf::Store(q), deps, n_deps));
   });
 }
 

@@ -477,3 +477,123 @@ macro_rules! spmv_tests {
 
 spmv_tests!(spmv_single, f32, bf_sspmv, bf_sspmv_async);
 spmv_tests!(spmv_double, f64, bf_dspmv, bf_dspmv_async);
+
+// `?tpmv`, `?tpsv`, `?tbmv`, `?tbsv`, `?spr`. U = [[2, 1, 0], [0, 3, 1], [0, 0, 4]] (upper, non-unit), x = [1, 2, 3],
+// so U x = [4, 9, 12] and solving U z = [4, 9, 12] gives [1, 2, 3].
+macro_rules! l2c_tests {
+    ($m:ident, $t:ty, $tpmv:ident, $tpsv:ident, $tbmv:ident, $tbsv:ident, $spr:ident,
+     $tpmv_a:ident, $tpsv_a:ident, $tbmv_a:ident, $tbsv_a:ident, $spr_a:ident) => {
+        mod $m {
+            use super::*;
+            const NO: *const *mut c_void = std::ptr::null();
+
+            #[test]
+            fn packed_triangular_multiply_and_solve() {
+                let q = cpu_queue();
+                // upper packed: a00 | a01 a11 | a02 a12 a22
+                let a = Usm::new(q, &[2.0 as $t, 1.0, 3.0, 0.0, 1.0, 4.0]);
+                let x = Usm::new(q, &[1.0 as $t, 2.0, 3.0]);
+                assert_eq!(unsafe { $tpmv(q, 0, 0, 0, 3, a.p, x.p, 1) }, 0, "{}", err());
+                assert_eq!(x.read(), vec![4.0, 9.0, 12.0]);
+                let x2 = Usm::new(q, &[1.0 as $t, 2.0, 3.0]);
+                wait_free(
+                    unsafe { $tpmv_a(q, 0, 0, 0, 3, a.p, x2.p, 1, NO, 0) },
+                    "tpmv",
+                );
+                assert_eq!(x2.read(), vec![4.0, 9.0, 12.0]);
+                let r = Usm::new(q, &[4.0 as $t, 9.0, 12.0]);
+                assert_eq!(unsafe { $tpsv(q, 0, 0, 0, 3, a.p, r.p, 1) }, 0, "{}", err());
+                assert_eq!(r.read(), vec![1.0, 2.0, 3.0]);
+                let r2 = Usm::new(q, &[4.0 as $t, 9.0, 12.0]);
+                wait_free(
+                    unsafe { $tpsv_a(q, 0, 0, 0, 3, a.p, r2.p, 1, NO, 0) },
+                    "tpsv",
+                );
+                assert_eq!(r2.read(), vec![1.0, 2.0, 3.0]);
+                drop((a, x, x2, r, r2));
+                unsafe { bf_queue_free(q) };
+            }
+
+            #[test]
+            fn banded_triangular_multiply_and_solve() {
+                let q = cpu_queue();
+                // upper band, k = 1, lda = 2: column j holds rows j-1..j at index (k + i - j); (0, 0) is unused.
+                let a = Usm::new(q, &[99.0 as $t, 2.0, 1.0, 3.0, 1.0, 4.0]);
+                let x = Usm::new(q, &[1.0 as $t, 2.0, 3.0]);
+                assert_eq!(
+                    unsafe { $tbmv(q, 0, 0, 0, 3, 1, a.p, 2, x.p, 1) },
+                    0,
+                    "{}",
+                    err()
+                );
+                assert_eq!(x.read(), vec![4.0, 9.0, 12.0]);
+                let x2 = Usm::new(q, &[1.0 as $t, 2.0, 3.0]);
+                wait_free(
+                    unsafe { $tbmv_a(q, 0, 0, 0, 3, 1, a.p, 2, x2.p, 1, NO, 0) },
+                    "tbmv",
+                );
+                assert_eq!(x2.read(), vec![4.0, 9.0, 12.0]);
+                let r = Usm::new(q, &[4.0 as $t, 9.0, 12.0]);
+                assert_eq!(
+                    unsafe { $tbsv(q, 0, 0, 0, 3, 1, a.p, 2, r.p, 1) },
+                    0,
+                    "{}",
+                    err()
+                );
+                assert_eq!(r.read(), vec![1.0, 2.0, 3.0]);
+                let r2 = Usm::new(q, &[4.0 as $t, 9.0, 12.0]);
+                wait_free(
+                    unsafe { $tbsv_a(q, 0, 0, 0, 3, 1, a.p, 2, r2.p, 1, NO, 0) },
+                    "tbsv",
+                );
+                assert_eq!(r2.read(), vec![1.0, 2.0, 3.0]);
+                drop((a, x, x2, r, r2));
+                unsafe { bf_queue_free(q) };
+            }
+
+            #[test]
+            fn spr_adds_the_packed_rank_one_update() {
+                let q = cpu_queue();
+                let x = Usm::new(q, &[1.0 as $t, 2.0]);
+                // A += 1 * x x^T = [[1, 2], [2, 4]], upper packed (a00 a01 a11) then lower packed (a00 a10 a11).
+                let up = Usm::new(q, &[10.0 as $t, 20.0, 30.0]);
+                assert_eq!(unsafe { $spr(q, 0, 2, 1.0, x.p, 1, up.p) }, 0, "{}", err());
+                assert_eq!(up.read(), vec![11.0, 22.0, 34.0]);
+                let lo = Usm::new(q, &[10.0 as $t, 20.0, 30.0]);
+                wait_free(unsafe { $spr_a(q, 1, 2, 1.0, x.p, 1, lo.p, NO, 0) }, "spr");
+                assert_eq!(lo.read(), vec![11.0, 22.0, 34.0]);
+                drop((x, up, lo));
+                unsafe { bf_queue_free(q) };
+            }
+        }
+    };
+}
+
+l2c_tests!(
+    l2c_single,
+    f32,
+    bf_stpmv,
+    bf_stpsv,
+    bf_stbmv,
+    bf_stbsv,
+    bf_sspr,
+    bf_stpmv_async,
+    bf_stpsv_async,
+    bf_stbmv_async,
+    bf_stbsv_async,
+    bf_sspr_async
+);
+l2c_tests!(
+    l2c_double,
+    f64,
+    bf_dtpmv,
+    bf_dtpsv,
+    bf_dtbmv,
+    bf_dtbsv,
+    bf_dspr,
+    bf_dtpmv_async,
+    bf_dtpsv_async,
+    bf_dtbmv_async,
+    bf_dtbsv_async,
+    bf_dspr_async
+);
