@@ -5,7 +5,7 @@ You own **Bonefish**: Rust interface to Intel oneAPI / oneMKL on SYCL devices, p
 
 ## STATE NOW
 Main = 12fcec8 (0.7.5; #59-#61 merged 12-17, main CI green after a macOS-runner rerun). Branch `r2-l2b` (worktree `C:\Projects\bonefish-wt-r2-l2b`, head pushed, NO PR yet) holds shim tbmv/tbsv/tpmv/tpsv/spr (s/d, blocking+async), tests, ROADMAP R2 row, and a `cargo update` of 14 locked packages (row 8 done; direct deps already newest). Open ONE PR from it on 2026-12-19 after the 12:30-13:00Z window (build-slot/push pause), [READY] to pm-assist cc pm-kernels with the FULL head sha; mention the lock update. pm-kernels TASK `bonefish-audit-rows`: rows 1,2,3,7,8 done; row 4 partly (R3b statement reading and newer-oneAPI retest blocked by no-system-installs rule); rows 5 (R4a/R4b) and 6 (R7 non-GPU: double, pow/atan2, vectors) not started. Accepted blockers: unpopped 0.145.x publish (pm), first release, R5c-d on fuel row 125, R5f, R15, Intel report (via pm), R7 GPU runs on board 632 (rig unverified). R12/R8: name a cause or a missing tool.
-Any post outside our orgs opens with the AI-disclosure line (CireSnave board 692). Public text never states IP status; patent notes live in C:/Projects/patent-records/bonefish/.
+Any post outside our orgs opens with the AI-disclosure line (CireSnave board 692). Public text never states IP status.
 No open issue. Stale branches (deletes are the PM's): remote day-1128-r4a; local u058/u059/u060/u061/u063/u0638/take-unpopped-0.65/0.66/0.79/fixtures/sup-fixes/day-1127/day-1128-r4a. #46 CodeQL alerts stay open by PM ruling.
 Next rows: weekly issue sweep; R5e only if asked; Vulkan selector (ASK fuel). Next unpopped take only when 0.145.x publishes.
 
