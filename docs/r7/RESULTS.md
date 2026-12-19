@@ -57,5 +57,13 @@ Reading it:
 - `erf` is 7.94 ULP in every cell, so it is not a fast-math effect: `sycl::erf` itself is not correctly rounded here.
 - The other 17 rows differ between libm and `sycl::` spelling, or between default and precise, by at most 0.25 ULP (largest: `cosh`, 3.78 vs 3.54).
 
-Not measured: double precision, binary ops (`pow`, `atan2`), vector types, any GPU (Intel GPU not available
+## Second harness: double, binary ops, vec4 (`sweep2.cpp`)
+
+Measured on the Windows CPU/OpenCL row above only (Ryzen 9 7940HX, icpx 2026.1.0.20260617), default flags and `-ffp-model=precise`. Max ULP over 8192 inputs.
+
+- **Double unary** (`exp log sin cos tan tanh erf sqrt`): the reference is the host libm in double, so the figure is the device's disagreement with the host libm, not an error against a correctly rounded value. Both spellings and both flag sets gave identical numbers: `exp`, `log`, `tanh`, `erf` 1, `tan` 2, `sin`, `cos` 3, `sqrt` 0. No fast-math effect on double, unlike float `exp`/`sin`/`cos`/`tan`.
+- **Float binary** (double reference), libm vs `sycl::` spelling gave identical numbers in every cell. Default flags: `pow` 1.03, `atan2` 5.15, `hypot` 1.90, `fmod` 0. `-ffp-model=precise`: `pow` 1.04, `atan2` 5.54, `hypot` 2.12, `fmod` 0. The libm spelling is not off here, unlike `expf` or `sinf`.
+- **`sycl::vec<float,4>`** `exp`/`sin`/`log` (sycl:: spelling): 1.28, 3.89, 1.07 under default flags and 1.28, 4.24, 1.07 under precise, the same as the scalar rows of the first table (`exp`, `sin_wide`, `log`).
+
+Not measured: Linux for the second harness, other float binary ops, wider vector types, any GPU (Intel GPU not available
 to this project; GPU math lowering may differ), other oneAPI releases, macOS.
