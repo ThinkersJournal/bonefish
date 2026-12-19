@@ -91,6 +91,26 @@ fn sycl_unary(name: &str) -> Option<UnaryOp> {
         "floor" => UnaryOp::Floor,
         "ceil" => UnaryOp::Ceil,
         "trunc" => UnaryOp::Trunc,
+        "expm1" => UnaryOp::Expm1,
+        "log2" => UnaryOp::Log2,
+        "log10" => UnaryOp::Log10,
+        "log1p" => UnaryOp::Log1p,
+        "sinh" => UnaryOp::Sinh,
+        "cosh" => UnaryOp::Cosh,
+        "tan" => UnaryOp::Tan,
+        "asin" => UnaryOp::Asin,
+        "acos" => UnaryOp::Acos,
+        "atan" => UnaryOp::Atan,
+        "asinh" => UnaryOp::Asinh,
+        "acosh" => UnaryOp::Acosh,
+        "atanh" => UnaryOp::Atanh,
+        "cbrt" => UnaryOp::Cbrt,
+        "erfc" => UnaryOp::Erfc,
+        "lgamma" => UnaryOp::Lgamma,
+        "tgamma" => UnaryOp::Tgamma,
+        // `rint` rounds to nearest even (the IR's `Round`); `round` rounds halves away from zero.
+        "rint" => UnaryOp::Round,
+        "round" => UnaryOp::RoundAway,
         _ => return None,
     })
 }
@@ -105,6 +125,9 @@ fn sycl_binary(name: &str) -> Option<BinaryOp> {
         "pow" => BinaryOp::Pow,
         "atan2" => BinaryOp::Atan2,
         "copysign" => BinaryOp::Copysign,
+        "hypot" => BinaryOp::Hypot,
+        "nextafter" => BinaryOp::Nextafter,
+        "fdim" => BinaryOp::Fdim,
         _ => return None,
     })
 }
