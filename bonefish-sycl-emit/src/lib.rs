@@ -91,7 +91,7 @@ const DECLINED_STMTS: &[&str] = &[
     "TileShape",
     // Unpopped 0.79.0: the wgmma fence, NVIDIA like the rest of the family.
     "WgmmaFence",
-    // Unpopped 0.67.0: CUDA dynamic parallelism. Only a CUDA target may spell it (patent note on the statement).
+    // Unpopped 0.67.0: CUDA dynamic parallelism. Only a CUDA target may spell it.
     "LaunchGrid",
 ];
 
@@ -149,7 +149,7 @@ impl Backend for Sycl {
     fn lower_kernel(&self, kernel: &KernelFn) -> Result<GeneratedKernel, LowerError> {
         // No kernel-layer path: every kernel is refused. A statement of a family that has no Intel
         // counterpart here is named in the reason at any depth (NVIDIA mbarrier / bulk-copy / wgmma /
-        // tcgen05; CireSnave 2026-11-16 patent note on unpopped's `Stmt::MbarInit`).
+        // tcgen05; see unpopped's `Stmt::MbarInit`).
         // A wide integer (unpopped 0.61.3+ computes I128/U128/I256/U256) is refused by dtype name;
         // lowering it is held (carry-flag emit-lowering hold).
         if let Some(dt) = find_wide_dtype(kernel) {
@@ -160,7 +160,7 @@ impl Backend for Sycl {
                 ),
             });
         }
-        // Unpopped 0.67.0 bounded recursion: declined by name (CireSnave 2026-12-02 board 539 patent note).
+        // Unpopped 0.67.0 bounded recursion: declined by name (CireSnave 2026-12-02, board 539).
         if kernel.max_depth.is_some() {
             return Err(LowerError::UnsupportedKernel {
                 detail: format!(
