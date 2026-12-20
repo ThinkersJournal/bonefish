@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
-//! `Sycl::supports_dtype` computes exactly `f32`, `f64`, `i32` and `i64`; every other `ElementKind`, including the
+//! `Sycl::supports_dtype` computes exactly `f32`, `f64`, `i8`, `u8`, `i16`, `u16`, `i32` and `i64`; every other `ElementKind`, including the
 //! seven added by unpopped 0.60.0 (E1a), is declined by name. Toolchain-free.
 
 use bonefish_sycl_emit::Sycl;
@@ -11,21 +11,29 @@ fn target() -> TargetId {
 }
 
 #[test]
-fn only_f32_f64_i32_and_i64_are_supported() {
-    let supported: Vec<ElementKind> = ElementKind::ALL
+fn only_f32_f64_and_the_signed_and_small_integers_are_supported() {
+    let mut supported: Vec<String> = ElementKind::ALL
         .iter()
         .copied()
         .filter(|k| Sycl.supports_dtype(*k, target()) == DtypeSupport::Supported)
+        .map(|k| format!("{k:?}"))
         .collect();
-    assert_eq!(
-        supported,
-        vec![
-            ElementKind::F32,
-            ElementKind::F64,
-            ElementKind::I32,
-            ElementKind::I64
-        ]
-    );
+    supported.sort();
+    let mut want: Vec<String> = [
+        ElementKind::F32,
+        ElementKind::F64,
+        ElementKind::I8,
+        ElementKind::U8,
+        ElementKind::I16,
+        ElementKind::U16,
+        ElementKind::I32,
+        ElementKind::I64,
+    ]
+    .iter()
+    .map(|k| format!("{k:?}"))
+    .collect();
+    want.sort();
+    assert_eq!(supported, want);
 }
 
 #[test]

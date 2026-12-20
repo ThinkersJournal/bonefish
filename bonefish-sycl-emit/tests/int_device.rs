@@ -87,33 +87,88 @@ fn oneapi_vars(icpx: &Path) -> Vec<(&'static str, std::ffi::OsString)> {
     vars
 }
 
+/// Wall-time caps, so a stuck child can never hold a build slot: the compile (icpx) and the run of the
+/// kernel executable each get this long. Measured on the CPU device: a whole compile is under a minute.
+const COMPILE_CAP: std::time::Duration = std::time::Duration::from_secs(300);
+const RUN_CAP: std::time::Duration = std::time::Duration::from_secs(120);
+
+/// `Command::output` with a deadline: the child is killed and an error returned once `cap` passes.
+fn output_within(
+    cmd: &mut Command,
+    cap: std::time::Duration,
+    what: &str,
+) -> Result<std::process::Output, String> {
+    use std::io::Read;
+    use std::process::Stdio;
+    let mut child = cmd
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .map_err(|e| format!("spawn {what}: {e}"))?;
+    let mut so = child.stdout.take().expect("piped stdout");
+    let mut se = child.stderr.take().expect("piped stderr");
+    let to = std::thread::spawn(move || {
+        let mut v = Vec::new();
+        let _ = so.read_to_end(&mut v);
+        v
+    });
+    let te = std::thread::spawn(move || {
+        let mut v = Vec::new();
+        let _ = se.read_to_end(&mut v);
+        v
+    });
+    let start = std::time::Instant::now();
+    let status = loop {
+        if let Some(s) = child.try_wait().map_err(|e| format!("wait {what}: {e}"))? {
+            break s;
+        }
+        if start.elapsed() > cap {
+            let _ = child.kill();
+            let _ = child.wait();
+            return Err(format!(
+                "{what} exceeded its {}s cap and was killed",
+                cap.as_secs()
+            ));
+        }
+        std::thread::sleep(std::time::Duration::from_millis(100));
+    };
+    Ok(std::process::Output {
+        status,
+        stdout: to.join().unwrap_or_default(),
+        stderr: te.join().unwrap_or_default(),
+    })
+}
+
 fn compile_and_run(icpx: &Path, dir: &Path, src: &str) -> Result<(i32, Vec<i128>), String> {
     let vars = oneapi_vars(icpx);
     let cpp = dir.join("k.cpp");
     let exe = dir.join(if cfg!(windows) { "k.exe" } else { "k" });
     std::fs::write(&cpp, src).map_err(|e| format!("write: {e}"))?;
-    let out = Command::new(icpx)
-        .envs(vars.iter().map(|(k, v)| (*k, v)))
-        .args(["-fsycl", "-O2", "-o"])
-        .arg(&exe)
-        .arg(&cpp)
-        .args(icpx.parent().and_then(Path::parent).map(|r| {
-            let mut flag = std::ffi::OsString::from("-L");
-            flag.push(r.join("lib"));
-            flag
-        }))
-        .output()
-        .map_err(|e| format!("spawn icpx: {e}"))?;
+    let out = output_within(
+        Command::new(icpx)
+            .envs(vars.iter().map(|(k, v)| (*k, v)))
+            .args(["-fsycl", "-O2", "-o"])
+            .arg(&exe)
+            .arg(&cpp)
+            .args(icpx.parent().and_then(Path::parent).map(|r| {
+                let mut flag = std::ffi::OsString::from("-L");
+                flag.push(r.join("lib"));
+                flag
+            })),
+        COMPILE_CAP,
+        "icpx",
+    )?;
     if !out.status.success() {
         return Err(format!(
             "icpx failed:\n{}",
             String::from_utf8_lossy(&out.stderr)
         ));
     }
-    let run = Command::new(&exe)
-        .envs(vars.iter().map(|(k, v)| (*k, v)))
-        .output()
-        .map_err(|e| format!("run: {e}"))?;
+    let run = output_within(
+        Command::new(&exe).envs(vars.iter().map(|(k, v)| (*k, v))),
+        RUN_CAP,
+        "kernel exe",
+    )?;
     if !run.status.success() {
         return Err(format!(
             "kernel exe exited {:?}\n{}",

@@ -616,16 +616,17 @@ fn unsigned_ctype(dtype: ElementKind) -> &'static str {
 /// ever out of range (C++ UB); `Shr` is arithmetic for the signed dtype, which DPC++ gives for a signed
 /// right shift (implementation-defined before C++20). Any other op is declined by name.
 fn sycl_binary_int(op: BinaryOp, a: String, b: String, dtype: ElementKind) -> Spelling {
-    // (the dtype's own C type, signed?, shift-count mask). The 8 and 16 bit dtypes compute in `unsigned int`
+    // (the dtype's own C type, signed?, shift-count mask). The 8 and 16 bit dtypes compute in 32 bits like the
+    // oracle, so a shift count is taken modulo 32 as the oracle does, and they use `unsigned int`
     // like i32 and rely on the store cast: `+ - * & | ^` and `<<` agree modulo 2^bits, so one reduction at
     // the store equals the oracle's reduction at every step. `>>` is not a ring operation, so its operand is
     // first cast to the dtype's own type (a canonical value), then shifted as signed or unsigned.
     let (own, signed, mask) = match dtype {
         ElementKind::I64 => ("long long", true, 63),
-        ElementKind::I8 => ("signed char", true, 7),
-        ElementKind::U8 => ("unsigned char", false, 7),
-        ElementKind::I16 => ("short", true, 15),
-        ElementKind::U16 => ("unsigned short", false, 15),
+        ElementKind::I8 => ("signed char", true, 31),
+        ElementKind::U8 => ("unsigned char", false, 31),
+        ElementKind::I16 => ("short", true, 31),
+        ElementKind::U16 => ("unsigned short", false, 31),
         _ => ("int", true, 31),
     };
     let u = unsigned_ctype(dtype);
