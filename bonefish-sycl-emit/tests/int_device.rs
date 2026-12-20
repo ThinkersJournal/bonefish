@@ -187,10 +187,13 @@ fn run(
     operands.push(d);
     let key = structure_key(OpCategory::BinaryElementwise, &operands, ArchSku::Sm89);
     let kernel = generate(op, &key, &Sycl);
-    let ty = if dt == ElementKind::I64 {
-        "long long"
-    } else {
-        "int"
+    let ty = match dt {
+        ElementKind::I64 => "long long",
+        ElementKind::I8 => "signed char",
+        ElementKind::U8 => "unsigned char",
+        ElementKind::I16 => "short",
+        ElementKind::U16 => "unsigned short",
+        _ => "int",
     };
     let src = harness(&kernel.source, &kernel.name, ty, inputs);
     let (rc, actual) =
@@ -201,6 +204,19 @@ fn run(
         .iter()
         .map(|d| match dt {
             ElementKind::I64 => TypedBuffer::from_i64(&[n], d),
+            ElementKind::I8 | ElementKind::U8 | ElementKind::I16 | ElementKind::U16 => {
+                // Little-endian bytes of each value reduced to the dtype's width.
+                let w = if matches!(dt, ElementKind::I8 | ElementKind::U8) {
+                    1
+                } else {
+                    2
+                };
+                let bytes: Vec<u8> = d
+                    .iter()
+                    .flat_map(|v| v.to_le_bytes()[..w].to_vec())
+                    .collect();
+                TypedBuffer::new(dt, vec![n], vec![1], bytes)
+            }
             _ => TypedBuffer::from_i32(&[n], &d.iter().map(|v| *v as i32).collect::<Vec<_>>()),
         })
         .collect();
@@ -220,6 +236,16 @@ fn i32_edges() -> (Vec<i64>, Vec<i64>) {
     )
 }
 
+fn small_edges(bits: u32) -> (Vec<i64>, Vec<i64>) {
+    // Wrap, sign and shift-count edges for an 8 or 16 bit dtype: counts at and past the width.
+    let (mx, mn) = ((1i64 << (bits - 1)) - 1, -(1i64 << (bits - 1)));
+    let w = i64::from(bits);
+    (
+        vec![mx, mn, mn, 7, -8, -8, 1, 1, -1, 100, 5, 0xAB],
+        vec![1, -1, mn, 3, 1, w + 1, w - 1, w, 2 * w - 1, -7, 0, 4],
+    )
+}
+
 fn i64_edges() -> (Vec<i64>, Vec<i64>) {
     let (mn, mx) = (i64::MIN, i64::MAX);
     (
@@ -236,6 +262,10 @@ fn int_ops_match_the_oracle_on_wrap_and_shift_edges() {
     for (dt, (a, b)) in [
         (ElementKind::I32, i32_edges()),
         (ElementKind::I64, i64_edges()),
+        (ElementKind::I8, small_edges(8)),
+        (ElementKind::U8, small_edges(8)),
+        (ElementKind::I16, small_edges(16)),
+        (ElementKind::U16, small_edges(16)),
     ] {
         let one = |name: &str, f: &dyn Fn() -> unpopped::ir::Expr| {
             OpDef::elementwise(name, 2, &[dt], f())
