@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.7.7 - 2026-12-20 (allocated by pm-assist; additive, not breaking)
+
+- The SYCL parser recognises 20 more `sycl::` unary math names and `hypot`, `nextafter`, `fdim`; bare libm names are still refused. Tests only exercise the parser.
+
 ## [0.7.6] — 2026-12-19 (allocated by pm-assist; additive, not breaking)
 
 - R2: shim `tbmv`, `tbsv`, `tpmv`, `tpsv` and `spr`; R7 second sweep harness and results; lock refresh (no direct dependency change).

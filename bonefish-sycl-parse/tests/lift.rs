@@ -102,3 +102,60 @@ fn the_emitters_output_round_trips() {
         assert_eq!(lifted.op.body, op.body, "{}\n{}", op.name, k.source);
     }
 }
+
+#[test]
+fn every_recognised_sycl_math_name_lifts_to_its_op_and_a_bare_name_does_not() {
+    use unpopped::ir::{BinaryOp, UnaryOp};
+    let unary = [
+        ("exp2", UnaryOp::Exp2),
+        ("expm1", UnaryOp::Expm1),
+        ("log2", UnaryOp::Log2),
+        ("log10", UnaryOp::Log10),
+        ("log1p", UnaryOp::Log1p),
+        ("sinh", UnaryOp::Sinh),
+        ("cosh", UnaryOp::Cosh),
+        ("tan", UnaryOp::Tan),
+        ("asin", UnaryOp::Asin),
+        ("acos", UnaryOp::Acos),
+        ("atan", UnaryOp::Atan),
+        ("asinh", UnaryOp::Asinh),
+        ("acosh", UnaryOp::Acosh),
+        ("atanh", UnaryOp::Atanh),
+        ("cbrt", UnaryOp::Cbrt),
+        ("erfc", UnaryOp::Erfc),
+        ("lgamma", UnaryOp::Lgamma),
+        ("tgamma", UnaryOp::Tgamma),
+        ("rint", UnaryOp::Round),
+        ("round", UnaryOp::RoundAway),
+    ];
+    for (name, op) in unary {
+        let src = kernel(&format!("out[i] = sycl::{name}(in0[i]);"));
+        let l =
+            lift_elementwise(&SYCL, &src, name, F32).unwrap_or_else(|e| panic!("{name}: {e:?}"));
+        assert!(
+            matches!(&l.op.body, ScalarExpr::Unary(o, _) if *o == op),
+            "{name}: {:?}",
+            l.op.body
+        );
+        let bare = kernel(&format!("out[i] = {name}(in0[i]);"));
+        assert!(
+            lift_elementwise(&SYCL, &bare, name, F32).is_err(),
+            "bare {name} must be refused"
+        );
+    }
+    let binary = [
+        ("hypot", BinaryOp::Hypot),
+        ("nextafter", BinaryOp::Nextafter),
+        ("fdim", BinaryOp::Fdim),
+    ];
+    for (name, op) in binary {
+        let src = kernel(&format!("out[i] = sycl::{name}(in0[i], in1[i]);"));
+        let l =
+            lift_elementwise(&SYCL, &src, name, F32).unwrap_or_else(|e| panic!("{name}: {e:?}"));
+        assert!(
+            matches!(&l.op.body, ScalarExpr::Binary(o, _, _) if *o == op),
+            "{name}: {:?}",
+            l.op.body
+        );
+    }
+}
