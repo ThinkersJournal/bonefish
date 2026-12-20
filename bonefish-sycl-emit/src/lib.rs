@@ -8,7 +8,9 @@
 //! # v1 scope (honest boundary)
 //!
 //! - Dtypes: `f32` and `f64` ([`Backend::supports_dtype`]). Everything else is a typed decline.
-//! - Schedule: [`Schedule::Scalar`] only (the contiguous, single-output elementwise cell).
+//! - Schedule: [`Schedule::Scalar`] and [`Schedule::Vectorized`] (the contiguous, single-output
+//!   elementwise cell). A vectorized plan is a request for wider accesses, never a different
+//!   result, so it lowers to the same one-element-per-work-item kernel; `n` stays the element count.
 //!   Every other schedule is [`LowerError::UnsupportedSchedule`].
 //! - Kernel layer: none. `Backend::lower_kernel` is not overridden, so any `KernelFn` (including
 //!   unpopped 0.40's `Stmt::AtomicRmw`) is refused with `LowerError::UnsupportedKernel`; top-level
@@ -268,11 +270,11 @@ impl Backend for Sycl {
             });
         }
         match plan.schedule {
-            Schedule::Scalar => {}
+            Schedule::Scalar | Schedule::Vectorized { .. } => {}
             other => {
                 return Err(LowerError::UnsupportedSchedule {
                     detail: format!(
-                        "sycl backend v1: the scalar contiguous Elementwise schedule ONLY, got \
+                        "sycl backend v1: the scalar and vectorized contiguous Elementwise schedules ONLY, got \
                          {other:?}"
                     ),
                 });
