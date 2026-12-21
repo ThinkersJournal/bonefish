@@ -83,7 +83,7 @@ const DECLINED_STMTS: &[&str] = &[
     "AsyncCommit",
     "Collective",
     "CollectiveTuple",
-    // Unpopped 0.62.0 opaque-tile statements: lifted by CireSnave 2026-11-26 (board 519 B) as his risk call; not a clearance.
+    // Unpopped 0.62.0 opaque-tile statements: not declined by name.
     "TileLoad",
     "TileMma",
     "TileFill",
