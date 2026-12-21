@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.7.8 - 2026-12-21 (allocated by pm-assist; additive, not breaking)
+
+- Small-integer and vectorised lowering, nd_item idioms and the SYCL parser/emitter tests from the lane's PR (see ROADMAP R4).
+
 ## 0.7.7 - 2026-12-20 (allocated by pm-assist; additive, not breaking)
 
 - The SYCL parser recognises 20 more `sycl::` unary math names and `hypot`, `nextafter`, `fdim`; bare libm names are still refused. Tests only exercise the parser.
