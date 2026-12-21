@@ -162,7 +162,7 @@ impl Backend for Sycl {
                 ),
             });
         }
-        // Unpopped 0.67.0 bounded recursion: declined by name (CireSnave 2026-12-02, board 539).
+        // Unpopped 0.67.0 bounded recursion: declined by name.
         if kernel.max_depth.is_some() {
             return Err(LowerError::UnsupportedKernel {
                 detail: format!(
