@@ -15,8 +15,9 @@ use std::process::Command;
 
 use bonefish_sycl_emit::Sycl;
 use unpopped::backend::LowerError;
-use unpopped::ir::{OpDef, input, konst};
+use unpopped::ir::{OpDef, View, input, konst};
 use unpopped::oracle::{Fidelity, TypedBuffer, compare, evaluate};
+use unpopped::plan::Schedule;
 use unpopped::{build_plan, generate, try_generate};
 use unpopped_vocab::{ArchSku, ElementKind, OpCategory, OperandDesc, structure_key};
 
@@ -264,7 +265,7 @@ fn check(
     compare(expected, &got, fid).map_err(|e| format!("WRONG-VALUE vs oracle: {e}"))
 }
 
-// Seven lanes, not four: a 4-element contiguous cell plans as Vectorized, which v1 declines.
+// Seven lanes: a 4-element contiguous cell plans as Vectorized (see the 4-lane test below); both lower.
 fn a7() -> Vec<f64> {
     vec![3.0, -1.5, 0.0, 2.25, -7.0, 10.0, 0.5]
 }
@@ -440,26 +441,58 @@ fn key_for(dt: ElementKind, n: i64) -> unpopped_vocab::StructureKey {
 
 #[test]
 fn unsupported_dtype_is_a_typed_decline() {
-    let op = OpDef::elementwise("add", 2, &[ElementKind::I16], input(0) + input(1));
-    match try_generate(&op, &key_for(ElementKind::I16, 7), &Sycl) {
-        Err(LowerError::UnsupportedDtype { dtype, .. }) => assert_eq!(dtype, ElementKind::I16),
+    let op = OpDef::elementwise("add", 2, &[ElementKind::F16], input(0) + input(1));
+    match try_generate(&op, &key_for(ElementKind::F16, 7), &Sycl) {
+        Err(LowerError::UnsupportedDtype { dtype, .. }) => assert_eq!(dtype, ElementKind::F16),
         other => panic!("expected UnsupportedDtype, got {other:?}"),
     }
 }
 
 #[test]
-fn non_scalar_schedule_is_a_typed_decline() {
-    // A 4-element contiguous f32 cell plans as Vectorized (see a7() note); v1 refuses it. The
-    // positive control is the n = 7 case in the same call shape, which lowers.
+fn a_strided_schedule_is_a_typed_decline_and_the_vectorized_one_lowers() {
+    // A Permute view forces the Strided schedule; the same op without it, and the 4-lane cell that
+    // plans as Vectorized, are the positive controls and lower.
     let op = OpDef::elementwise("add", 2, &[ElementKind::F32], input(0) + input(1));
+    let d = OperandDesc::new(2, &[2, 3], &[3, 1], ElementKind::F32, 256);
+    let key2d = structure_key(OpCategory::BinaryElementwise, &[d, d, d], ArchSku::Sm89);
     assert!(
-        try_generate(&op, &key_for(ElementKind::F32, 7), &Sycl).is_ok(),
-        "n = 7 must lower (positive control)"
+        try_generate(&op, &key2d, &Sycl).is_ok(),
+        "the view-free 2-D contiguous cell must lower (positive control)"
     );
-    match try_generate(&op, &key_for(ElementKind::F32, 4), &Sycl) {
+    let permuted = op
+        .clone()
+        .with_views(vec![View::Permute { perm: vec![1, 0] }, View::Identity]);
+    assert_eq!(build_plan(&permuted, &key2d).schedule, Schedule::Strided);
+    match try_generate(&permuted, &key2d, &Sycl) {
         Err(LowerError::UnsupportedSchedule { .. }) => {}
         other => panic!("expected UnsupportedSchedule, got {other:?}"),
     }
+    assert!(matches!(
+        build_plan(&op, &key_for(ElementKind::F32, 4)).schedule,
+        Schedule::Vectorized { .. }
+    ));
+    assert!(try_generate(&op, &key_for(ElementKind::F32, 4), &Sycl).is_ok());
+}
+
+#[test]
+fn a_vectorized_cell_runs_and_matches_the_oracle_bit_for_bit() {
+    let Some(icpx) = toolchain("vectorized_cell") else {
+        return;
+    };
+    let op = OpDef::elementwise("add", 2, &[ElementKind::F32], input(0) + input(1));
+    let a = vec![3.0, -1.5, 0.0, 2.25];
+    let b = vec![0.0, 1.5, 4.0, -2.25];
+    let (actual, expected) = run_op(
+        &icpx,
+        "vec4_add_f32",
+        &op,
+        ElementKind::F32,
+        OpCategory::BinaryElementwise,
+        &[a, b],
+    )
+    .unwrap_or_else(|e| panic!("vec4_add_f32: {e}"));
+    check(&actual, &expected, ElementKind::F32, Fidelity::BitExact)
+        .unwrap_or_else(|e| panic!("vec4_add_f32: {e}"));
 }
 
 #[test]

@@ -8,7 +8,9 @@
 //! # v1 scope (honest boundary)
 //!
 //! - Dtypes: `f32` and `f64` ([`Backend::supports_dtype`]). Everything else is a typed decline.
-//! - Schedule: [`Schedule::Scalar`] only (the contiguous, single-output elementwise cell).
+//! - Schedule: [`Schedule::Scalar`] and [`Schedule::Vectorized`] (the contiguous, single-output
+//!   elementwise cell). A vectorized plan is a request for wider accesses, never a different
+//!   result, so it lowers to the same one-element-per-work-item kernel; `n` stays the element count.
 //!   Every other schedule is [`LowerError::UnsupportedSchedule`].
 //! - Kernel layer: none. `Backend::lower_kernel` is not overridden, so any `KernelFn` (including
 //!   unpopped 0.40's `Stmt::AtomicRmw`) is refused with `LowerError::UnsupportedKernel`; top-level
@@ -91,7 +93,7 @@ const DECLINED_STMTS: &[&str] = &[
     "TileShape",
     // Unpopped 0.79.0: the wgmma fence, NVIDIA like the rest of the family.
     "WgmmaFence",
-    // Unpopped 0.67.0: CUDA dynamic parallelism. Only a CUDA target may spell it (patent note on the statement).
+    // Unpopped 0.67.0: CUDA dynamic parallelism. Only a CUDA target may spell it.
     "LaunchGrid",
 ];
 
@@ -149,7 +151,7 @@ impl Backend for Sycl {
     fn lower_kernel(&self, kernel: &KernelFn) -> Result<GeneratedKernel, LowerError> {
         // No kernel-layer path: every kernel is refused. A statement of a family that has no Intel
         // counterpart here is named in the reason at any depth (NVIDIA mbarrier / bulk-copy / wgmma /
-        // tcgen05; CireSnave 2026-11-16 patent note on unpopped's `Stmt::MbarInit`).
+        // tcgen05; see unpopped's `Stmt::MbarInit`).
         // A wide integer (unpopped 0.61.3+ computes I128/U128/I256/U256) is refused by dtype name;
         // lowering it is held (carry-flag emit-lowering hold).
         if let Some(dt) = find_wide_dtype(kernel) {
@@ -160,7 +162,7 @@ impl Backend for Sycl {
                 ),
             });
         }
-        // Unpopped 0.67.0 bounded recursion: declined by name (CireSnave 2026-12-02 board 539 patent note).
+        // Unpopped 0.67.0 bounded recursion: declined by name.
         if kernel.max_depth.is_some() {
             return Err(LowerError::UnsupportedKernel {
                 detail: format!(
@@ -192,14 +194,15 @@ impl Backend for Sycl {
         // crashing. Exhaustive on purpose (`ElementKind` is not `#[non_exhaustive]`): a new
         // dtype is a build error here, and someone has to say whether this emitter computes it.
         match dtype {
-            ElementKind::F32 | ElementKind::F64 | ElementKind::I32 | ElementKind::I64 => {
-                DtypeSupport::Supported
-            }
-            ElementKind::F32Strict
+            ElementKind::F32
+            | ElementKind::F64
+            | ElementKind::I32
+            | ElementKind::I64
             | ElementKind::I8
             | ElementKind::U8
             | ElementKind::I16
-            | ElementKind::U16
+            | ElementKind::U16 => DtypeSupport::Supported,
+            ElementKind::F32Strict
             | ElementKind::U32
             | ElementKind::U64
             | ElementKind::Bool
@@ -246,7 +249,7 @@ impl Backend for Sycl {
         {
             return Err(LowerError::UnsupportedDtype {
                 dtype: plan.dtype,
-                detail: "sycl backend v1: f32, f64, i32 and i64 only (see `Sycl::supports_dtype`)"
+                detail: "sycl backend v1: f32, f64 and the i8/u8/i16/u16/i32/i64 integers only (see `Sycl::supports_dtype`)"
                     .to_string(),
             });
         }
@@ -268,11 +271,11 @@ impl Backend for Sycl {
             });
         }
         match plan.schedule {
-            Schedule::Scalar => {}
+            Schedule::Scalar | Schedule::Vectorized { .. } => {}
             other => {
                 return Err(LowerError::UnsupportedSchedule {
                     detail: format!(
-                        "sycl backend v1: the scalar contiguous Elementwise schedule ONLY, got \
+                        "sycl backend v1: the scalar and vectorized contiguous Elementwise schedules ONLY, got \
                          {other:?}"
                     ),
                 });
@@ -590,7 +593,15 @@ fn sycl_unary(op: UnaryOp, x: String, dtype: ElementKind) -> Result<Spelling, Lo
 }
 
 fn is_int(dtype: ElementKind) -> bool {
-    matches!(dtype, ElementKind::I32 | ElementKind::I64)
+    matches!(
+        dtype,
+        ElementKind::I32
+            | ElementKind::I64
+            | ElementKind::I8
+            | ElementKind::U8
+            | ElementKind::I16
+            | ElementKind::U16
+    )
 }
 
 fn unsigned_ctype(dtype: ElementKind) -> &'static str {
@@ -605,9 +616,18 @@ fn unsigned_ctype(dtype: ElementKind) -> &'static str {
 /// ever out of range (C++ UB); `Shr` is arithmetic for the signed dtype, which DPC++ gives for a signed
 /// right shift (implementation-defined before C++20). Any other op is declined by name.
 fn sycl_binary_int(op: BinaryOp, a: String, b: String, dtype: ElementKind) -> Spelling {
-    let (signed, mask) = match dtype {
-        ElementKind::I64 => ("long long", 63),
-        _ => ("int", 31),
+    // (the dtype's own C type, signed?, shift-count mask). The 8 and 16 bit dtypes compute in 32 bits like the
+    // oracle, so a shift count is taken modulo 32 as the oracle does, and they use `unsigned int`
+    // like i32 and rely on the store cast: `+ - * & | ^` and `<<` agree modulo 2^bits, so one reduction at
+    // the store equals the oracle's reduction at every step. `>>` is not a ring operation, so its operand is
+    // first cast to the dtype's own type (a canonical value), then shifted as signed or unsigned.
+    let (own, signed, mask) = match dtype {
+        ElementKind::I64 => ("long long", true, 63),
+        ElementKind::I8 => ("signed char", true, 31),
+        ElementKind::U8 => ("unsigned char", false, 31),
+        ElementKind::I16 => ("short", true, 31),
+        ElementKind::U16 => ("unsigned short", false, 31),
+        _ => ("int", true, 31),
     };
     let u = unsigned_ctype(dtype);
     Spelling::Spelled(match op {
@@ -615,9 +635,17 @@ fn sycl_binary_int(op: BinaryOp, a: String, b: String, dtype: ElementKind) -> Sp
         BinaryOp::BitOr => format!("({a} | {b})"),
         BinaryOp::BitXor => format!("({a} ^ {b})"),
         BinaryOp::Shl => format!("({a} << ({b} & {mask}))"),
-        BinaryOp::Shr => {
-            format!("static_cast<{u}>(static_cast<{signed}>({a}) >> ({b} & {mask}))")
+        BinaryOp::Shr if signed => {
+            let wide = if dtype == ElementKind::I64 {
+                "long long"
+            } else {
+                "int"
+            };
+            format!(
+                "static_cast<{u}>(static_cast<{wide}>(static_cast<{own}>({a})) >> ({b} & {mask}))"
+            )
         }
+        BinaryOp::Shr => format!("static_cast<{u}>(static_cast<{own}>({a}) >> ({b} & {mask}))"),
         _ => {
             return Spelling::Declined(Decline::UnsupportedDtypeForOp {
                 op: DeclinedOp::Binary(op),
@@ -635,7 +663,7 @@ fn sycl_binary(
     dtype: ElementKind,
 ) -> Result<Spelling, LowerError> {
     match dtype {
-        ElementKind::I32 | ElementKind::I64 => Ok(sycl_binary_int(op, a, b, dtype)),
+        d if is_int(d) => Ok(sycl_binary_int(op, a, b, dtype)),
         ElementKind::F32 => spelled_binary(binary_f32(op, a, b), op, dtype),
         ElementKind::F64 => spelled_binary(binary_f64(op, a, b), op, dtype),
         _ => Ok(Spelling::Declined(Decline::UnsupportedDtypeForOp {

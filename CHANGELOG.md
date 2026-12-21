@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.7.8 - 2026-12-21 (allocated by pm-assist; additive, not breaking)
+
+- Small-integer and vectorised lowering, nd_item idioms and the SYCL parser/emitter tests from the lane's PR (see ROADMAP R4).
+
 ## 0.7.7 - 2026-12-20 (allocated by pm-assist; additive, not breaking)
 
 - The SYCL parser recognises 20 more `sycl::` unary math names and `hypot`, `nextafter`, `fdim`; bare libm names are still refused. Tests only exercise the parser.
@@ -38,7 +42,7 @@
 
 ## 0.6.0 (allocated by pm-assist 2026-11-28; BREAKING: unpopped =0.66.0 take; the public API exposes unpopped types and 0.66.0 changes the binary float spellers to return `Result`, adds `Stmt::ScheduleHint` and 22 libm members; written by pm-assist from the diff)
 
-- Take of unpopped =0.66.0 (0.66.0 BREAKING: `cfamily::binary_f32`/`binary_f64` return `Result<String, SpellError>`; new `Stmt::ScheduleHint`; 22 CUDA libm members of `UnaryOp`/`BinaryOp`). `bonefish-sycl-emit`: `spelled_binary` (2 sites) maps a `SpellError` to the typed decline; `Stmt::ScheduleHint` is IGNORED (emits nothing) with a byte-equal test (no AMD-lowering patent read exists for the hint: nothing lowers it); a table test covers the 22 libm members. The lane's checks: `NO_SYCL` build, emit and parse tests, fmt and clippy green; SYCL device tests NOT run. Bonefish is a 0.0.0 placeholder on crates.io: a repo version only.
+- Take of unpopped =0.66.0 (0.66.0 BREAKING: `cfamily::binary_f32`/`binary_f64` return `Result<String, SpellError>`; new `Stmt::ScheduleHint`; 22 CUDA libm members of `UnaryOp`/`BinaryOp`). `bonefish-sycl-emit`: `spelled_binary` (2 sites) maps a `SpellError` to the typed decline; `Stmt::ScheduleHint` is IGNORED (emits nothing) with a byte-equal test (nothing lowers the hint); a table test covers the 22 libm members. The lane's checks: `NO_SYCL` build, emit and parse tests, fmt and clippy green; SYCL device tests NOT run. Bonefish is a 0.0.0 placeholder on crates.io: a repo version only.
 
 ## 0.5.0 (allocated by pm-assist 2026-11-28; BREAKING: unpopped 0.65.1 take; the public API exposes unpopped types and 0.65.0 changes the float spellers to return `Result`)
 

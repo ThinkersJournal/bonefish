@@ -81,12 +81,8 @@ fn bit_ops_lower() {
 }
 
 #[test]
-fn narrower_and_other_dtypes_stay_declined() {
+fn unsigned_wide_and_other_dtypes_stay_declined() {
     for dt in [
-        ElementKind::I8,
-        ElementKind::U8,
-        ElementKind::I16,
-        ElementKind::U16,
         ElementKind::U32,
         ElementKind::U64,
         ElementKind::F16,

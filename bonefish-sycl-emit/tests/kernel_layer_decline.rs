@@ -53,7 +53,7 @@ fn a_kernel_with_an_atomic_is_refused_with_a_named_reason() {
     }
 }
 
-/// Statements this backend declines BY NAME (CireSnave 2026-11-16 patent note); the list is spelled out here on
+/// Statements this backend declines BY NAME; the list is spelled out here on
 /// purpose so that removing a name from the emitter's own list fails this test (a mutant check).
 const DECLINED: &[&str] = &[
     "MbarInit",
