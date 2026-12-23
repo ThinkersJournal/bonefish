@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.7.9 - 2026-12-23 (allocated by pm-assist; wording and tests only, not breaking)
+
+- Reworded capability text in `bonefish-sycl-emit` and updated its end-to-end test.
+
 ## 0.7.8 - 2026-12-21 (allocated by pm-assist; additive, not breaking)
 
 - Small-integer and vectorised lowering, nd_item idioms and the SYCL parser/emitter tests from the lane's PR (see ROADMAP R4).
