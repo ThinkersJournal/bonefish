@@ -257,7 +257,26 @@ fn run_op(
     inputs: &[Vec<f64>],
 ) -> Result<(Vec<f64>, TypedBuffer), String> {
     let n = inputs[0].len() as i64;
-    let d = OperandDesc::new(1, &[n], &[1], dtype, 256);
+    run_op_shaped(icpx, tag, op, dtype, cat, inputs, &[n])
+}
+
+/// `run_op` over a contiguous cell of the given shape (row-major strides).
+fn run_op_shaped(
+    icpx: &Path,
+    tag: &str,
+    op: &OpDef,
+    dtype: ElementKind,
+    cat: OpCategory,
+    inputs: &[Vec<f64>],
+    shape: &[i64],
+) -> Result<(Vec<f64>, TypedBuffer), String> {
+    let n: i64 = shape.iter().product();
+    assert_eq!(n as usize, inputs[0].len(), "shape does not match the data");
+    let mut strides = vec![1i64; shape.len()];
+    for k in (0..shape.len().saturating_sub(1)).rev() {
+        strides[k] = strides[k + 1] * shape[k + 1];
+    }
+    let d = OperandDesc::new(shape.len(), shape, &strides, dtype, 256);
     let mut operands = vec![d; inputs.len()];
     operands.push(d);
     let key = structure_key(cat, &operands, ArchSku::Sm89);
@@ -276,8 +295,8 @@ fn run_op(
     let bufs: Vec<TypedBuffer> = inputs
         .iter()
         .map(|d| match dtype {
-            ElementKind::F64 => TypedBuffer::from_f64(&[n], d),
-            _ => TypedBuffer::from_f32(&[n], &d.iter().map(|v| *v as f32).collect::<Vec<_>>()),
+            ElementKind::F64 => TypedBuffer::from_f64(shape, d),
+            _ => TypedBuffer::from_f32(shape, &d.iter().map(|v| *v as f32).collect::<Vec<_>>()),
         })
         .collect();
     let expected = evaluate(&plan, &operands, &bufs, &[])
@@ -546,6 +565,41 @@ fn a_vectorized_cell_runs_and_matches_the_oracle_bit_for_bit() {
     .unwrap_or_else(|e| panic!("vec4_add_f32: {e}"));
     check(&actual, &expected, ElementKind::F32, Fidelity::BitExact)
         .unwrap_or_else(|e| panic!("vec4_add_f32: {e}"));
+}
+
+#[test]
+fn rank_two_and_three_contiguous_cells_run_and_match_the_oracle() {
+    let Some(icpx) = toolchain("higher_rank") else {
+        return;
+    };
+    let op = OpDef::elementwise(
+        "add",
+        2,
+        &[ElementKind::F32],
+        input(0) * konst(2.0) + input(1),
+    );
+    for shape in [&[4i64, 6][..], &[2, 3, 4][..], &[1, 5, 1, 3][..]] {
+        let n: i64 = shape.iter().product();
+        let a: Vec<f64> = (0..n).map(|i| f64::from(i as i32) * 0.5 - 3.0).collect();
+        let b: Vec<f64> = (0..n).map(|i| 1.0 - f64::from(i as i32) * 0.25).collect();
+        let tag = format!("rank{}_{}", shape.len(), n);
+        let (actual, expected) = run_op_shaped(
+            &icpx,
+            &tag,
+            &op,
+            ElementKind::F32,
+            OpCategory::BinaryElementwise,
+            &[a, b],
+            shape,
+        )
+        .unwrap_or_else(|e| panic!("{tag}: {e}"));
+        assert_eq!(actual.len(), n as usize, "{tag}: element count");
+        // `check` compares flat buffers; the oracle result is flattened row-major.
+        let flat: Vec<f32> = expected.to_f64_vec().iter().map(|v| *v as f32).collect();
+        let expected = TypedBuffer::from_f32(&[n], &flat);
+        check(&actual, &expected, ElementKind::F32, Fidelity::BitExact)
+            .unwrap_or_else(|e| panic!("{tag}: {e}"));
+    }
 }
 
 #[test]
