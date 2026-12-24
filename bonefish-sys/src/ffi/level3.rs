@@ -367,6 +367,46 @@ unsafe extern "C" {
         n_deps: i64,
     ) -> *mut c_void;
     #[allow(clippy::too_many_arguments)]
+    pub fn bf_strsm_batch_strided_async(
+        q: *mut c_void,
+        side: i32,
+        uplo: i32,
+        trans: i32,
+        diag: i32,
+        m: i64,
+        n: i64,
+        alpha: f32,
+        a: *const f32,
+        lda: i64,
+        stride_a: i64,
+        b: *mut f32,
+        ldb: i64,
+        stride_b: i64,
+        batch: i64,
+        deps: *const *mut c_void,
+        n_deps: i64,
+    ) -> *mut c_void;
+    #[allow(clippy::too_many_arguments)]
+    pub fn bf_dtrsm_batch_strided_async(
+        q: *mut c_void,
+        side: i32,
+        uplo: i32,
+        trans: i32,
+        diag: i32,
+        m: i64,
+        n: i64,
+        alpha: f64,
+        a: *const f64,
+        lda: i64,
+        stride_a: i64,
+        b: *mut f64,
+        ldb: i64,
+        stride_b: i64,
+        batch: i64,
+        deps: *const *mut c_void,
+        n_deps: i64,
+    ) -> *mut c_void;
+    #[allow(clippy::too_many_arguments)]
     pub fn bf_dsymm(
         q: *mut c_void,
         side: i32,
