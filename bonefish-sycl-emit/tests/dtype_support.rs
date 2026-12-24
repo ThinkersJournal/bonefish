@@ -11,7 +11,7 @@ fn target() -> TargetId {
 }
 
 #[test]
-fn only_f32_f64_and_the_signed_and_small_integers_are_supported() {
+fn only_the_floats_up_to_f64_the_halves_and_the_signed_and_small_integers_are_supported() {
     let mut supported: Vec<String> = ElementKind::ALL
         .iter()
         .copied()
@@ -22,6 +22,8 @@ fn only_f32_f64_and_the_signed_and_small_integers_are_supported() {
     let mut want: Vec<String> = [
         ElementKind::F32,
         ElementKind::F64,
+        ElementKind::F16,
+        ElementKind::Bf16,
         ElementKind::I8,
         ElementKind::U8,
         ElementKind::I16,

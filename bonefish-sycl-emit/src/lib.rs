@@ -48,8 +48,9 @@ use unpopped::backend::{
     const_lit, lower_dag,
 };
 use unpopped::cfamily::{
-    SpellError, binary_f32, binary_f64, dtype_tag, out_ctype_of, param_args, param_ctype,
-    scalar_ctype, select_f32, select_f64, store_expr_of, unary_f32, unary_f64,
+    SpellError, binary_f32, binary_f64, dtype_tag, half_helpers, out_ctype_of, param_args,
+    param_ctype, promote_load_f32, scalar_ctype, select_f32, select_f64, store_expr_of, unary_f32,
+    unary_f64,
 };
 use unpopped::ir::{BinaryOp, DagNode, ExprDag, ScalarExpr, UnaryOp};
 use unpopped::kernel::{Block, KernelFn, ParamKind, Stmt};
@@ -201,15 +202,15 @@ impl Backend for Sycl {
             | ElementKind::I8
             | ElementKind::U8
             | ElementKind::I16
-            | ElementKind::U16 => DtypeSupport::Supported,
+            | ElementKind::U16
+            | ElementKind::F16
+            | ElementKind::Bf16 => DtypeSupport::Supported,
             ElementKind::F32Strict
             | ElementKind::U32
             | ElementKind::U64
             | ElementKind::Bool
             | ElementKind::Fp8E4M3FN
             | ElementKind::Fp8E5M2
-            | ElementKind::F16
-            | ElementKind::Bf16
             | ElementKind::I4
             | ElementKind::U4
             | ElementKind::B1
@@ -334,25 +335,33 @@ fn emit_scalar(plan: &KernelPlan<'_>) -> Result<GeneratedKernel, LowerError> {
     let octype = out_ctype_of(plan, 0, ctype);
     // Integers compute in the UNSIGNED type: `+ - *` then wrap as the oracle does instead of hitting C++
     // signed-overflow UB. The store casts back (modulo on DPC++; implementation-defined before C++20).
+    // The halves are stored as 16 bits and computed as `float` through unpopped's emitted codec.
+    let narrow = matches!(plan.dtype, ElementKind::F16 | ElementKind::Bf16);
     let compute_ctype = if is_int(plan.dtype) {
         unsigned_ctype(plan.dtype)
+    } else if narrow {
+        "float"
     } else {
         ctype
     };
     let name = format!("bonefish_sycl_{}_{}", plan.op_name, dtype_tag(plan.dtype));
     let dtype = plan.dtype;
+    // Operators and math are spelled at the compute dtype.
+    let mdt = if narrow { ElementKind::F32 } else { dtype };
 
     let acc = |idx: u8| {
         Ok(Spelling::Spelled(if is_int(dtype) {
             format!("static_cast<{compute_ctype}>(in{idx}[i])")
+        } else if narrow {
+            promote_load_f32(dtype, &format!("in{idx}[i]"))
         } else {
             format!("in{idx}[i]")
         }))
     };
-    let un = |op, x: String| sycl_unary(op, x, dtype);
-    let bin = |op, a: String, b: String| sycl_binary(op, a, b, dtype);
-    let sel = |c, a, b| sycl_select(c, a, b, dtype);
-    let fm = |a, b, c| sycl_fma(a, b, c, dtype);
+    let un = |op, x: String| sycl_unary(op, x, mdt);
+    let bin = |op, a: String, b: String| sycl_binary(op, a, b, mdt);
+    let sel = |c, a, b| sycl_select(c, a, b, mdt);
+    let fm = |a, b, c| sycl_fma(a, b, c, mdt);
     // Constants stay `const_lit`'s double literals, as in `unpopped-cpu-c`: an f32 expression with
     // a constant evaluates in double and rounds once at the store, which is what the f64 oracle
     // does. Measured: spelling it as an f32 literal (`0.1f`) differs from the oracle by 1 ulp
@@ -361,7 +370,7 @@ fn emit_scalar(plan: &KernelPlan<'_>) -> Result<GeneratedKernel, LowerError> {
     let lowering = Lowering::builder(&acc, &un, &bin)
         .select(&sel)
         .fma(&fm)
-        .compute_dtype(dtype)
+        .compute_dtype(mdt)
         .constant(&cst)
         .build();
     let dag = ExprDag::from_expr(plan.body);
@@ -381,6 +390,10 @@ fn emit_scalar(plan: &KernelPlan<'_>) -> Result<GeneratedKernel, LowerError> {
         plan.key.to_token()
     ));
     s.push_str("#include <sycl/sycl.hpp>\n#include <cmath>\n\n");
+    if let Some(h) = half_helpers(dtype) {
+        s.push_str(h);
+        s.push('\n');
+    }
     s.push_str("#if defined(_WIN32)\n#define BONEFISH_EXPORT __declspec(dllexport)\n#else\n");
     s.push_str("#define BONEFISH_EXPORT __attribute__((visibility(\"default\")))\n#endif\n\n");
     s.push_str(
@@ -467,6 +480,10 @@ const MATH: &[&str] = &[
     "trunc",
 ];
 
+/// The decode functions that `unpopped::cfamily::half_helpers` emits into the kernel source, so a
+/// spelling may call them as they are.
+const CODEC: &[&str] = &["unpopped_f16_load", "unpopped_bf16_load"];
+
 /// Rewrite every libm call in a neutral C spelling to its `sycl::` overload, or return the name
 /// of a call that has no SYCL spelling here.
 ///
@@ -494,6 +511,10 @@ fn sycl_math(spelled: &str) -> Result<String, String> {
         let qualified = start >= 2 && &spelled[start - 2..start] == "::";
         let is_call = bytes.get(i) == Some(&b'(');
         if !is_call || qualified {
+            out.push_str(ident);
+            continue;
+        }
+        if CODEC.contains(&ident) {
             out.push_str(ident);
             continue;
         }

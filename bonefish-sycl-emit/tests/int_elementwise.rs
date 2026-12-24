@@ -85,7 +85,7 @@ fn unsigned_wide_and_other_dtypes_stay_declined() {
     for dt in [
         ElementKind::U32,
         ElementKind::U64,
-        ElementKind::F16,
+        ElementKind::Fp8E5M2,
         ElementKind::Bool,
     ] {
         let op = OpDef::elementwise("add", 2, &[dt], input(0) + input(1));
