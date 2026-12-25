@@ -239,7 +239,8 @@ impl Backend for Sycl {
             | ElementKind::Fp8E4M3B15
             | ElementKind::F8UE5M3
             | ElementKind::I2
-            | ElementKind::U2 => DtypeSupport::Unsupported,
+            | ElementKind::U2
+            | ElementKind::S1Z4M11 => DtypeSupport::Unsupported,
         }
     }
 
@@ -250,7 +251,7 @@ impl Backend for Sycl {
         {
             return Err(LowerError::UnsupportedDtype {
                 dtype: plan.dtype,
-                detail: "sycl backend v1: f32, f64 and the i8/u8/i16/u16/i32/i64 integers only (see `Sycl::supports_dtype`)"
+                detail: "sycl backend v1: f32, f64, f16, bf16 and the i8/u8/i16/u16/i32/i64 integers only (see `Sycl::supports_dtype`)"
                     .to_string(),
             });
         }
