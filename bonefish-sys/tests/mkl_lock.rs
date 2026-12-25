@@ -51,6 +51,8 @@ const MKL_FUNCS: &[&str] = &[
     "bf_dgemm_batch_strided_async",
     "bf_strsm_batch_strided_async",
     "bf_dtrsm_batch_strided_async",
+    "bf_cgemm_batch_strided_async",
+    "bf_zgemm_batch_strided_async",
     "bf_hgemm_async",
     "bf_hgemm_f32_async",
     "bf_bgemm_async",
@@ -714,6 +716,70 @@ mod counter {
             assert_eq!(
                 d, 1,
                 "bf_dtrsm_batch_strided_async moved the counter by {d}, not 1"
+            );
+            assert_eq!(unsafe { bf_event_wait(e) }, 0);
+            unsafe { bf_event_free(e) };
+            let (d, e) = moved(|| unsafe {
+                bf_cgemm_batch_strided_async(
+                    q,
+                    0,
+                    0,
+                    1,
+                    1,
+                    1,
+                    m32.p.cast(),
+                    m32.p.cast(),
+                    1,
+                    1,
+                    m32.p.cast(),
+                    1,
+                    1,
+                    m32.p.cast(),
+                    c32.p.cast(),
+                    1,
+                    1,
+                    1,
+                    std::ptr::null(),
+                    0,
+                )
+            });
+            seen.push("bf_cgemm_batch_strided_async");
+            assert!(!e.is_null());
+            assert_eq!(
+                d, 1,
+                "bf_cgemm_batch_strided_async moved the counter by {d}, not 1"
+            );
+            assert_eq!(unsafe { bf_event_wait(e) }, 0);
+            unsafe { bf_event_free(e) };
+            let (d, e) = moved(|| unsafe {
+                bf_zgemm_batch_strided_async(
+                    q,
+                    0,
+                    0,
+                    1,
+                    1,
+                    1,
+                    m64.p.cast(),
+                    m64.p.cast(),
+                    1,
+                    1,
+                    m64.p.cast(),
+                    1,
+                    1,
+                    m64.p.cast(),
+                    c64.p.cast(),
+                    1,
+                    1,
+                    1,
+                    std::ptr::null(),
+                    0,
+                )
+            });
+            seen.push("bf_zgemm_batch_strided_async");
+            assert!(!e.is_null());
+            assert_eq!(
+                d, 1,
+                "bf_zgemm_batch_strided_async moved the counter by {d}, not 1"
             );
             assert_eq!(unsafe { bf_event_wait(e) }, 0);
             unsafe { bf_event_free(e) };
