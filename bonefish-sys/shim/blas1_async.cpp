@@ -376,6 +376,30 @@ BF_API void *bf_strsm_async(void *q, int32_t side, int32_t uplo, int32_t trans, 
   });
 }
 
+// Strided batched TRSM (non-blocking): `batch` independent solves `op(A[i]) X[i] = alpha B[i]`, operand
+// `i` at `base + i * stride_*` elements; `B[i]` is overwritten with `X[i]`.
+namespace {
+template <class TY>
+void *trsm_batch_strided_async(void *q, int32_t side, int32_t uplo, int32_t trans, int32_t diag,
+                               int64_t m, int64_t n, TY alpha, const TY *a, int64_t lda,
+                               int64_t stride_a, TY *b, int64_t ldb, int64_t stride_b,
+                               int64_t batch, void *const *deps, int64_t n_deps) {
+  return submit(q, [&] {
+    return blas::trsm_batch(bf::Q(q), SD(side), U(uplo), T(trans), D(diag), m, n, alpha, a, lda,
+                            stride_a, b, ldb, stride_b, batch,
+                            bf::deps_chained(*bf::Store(q), deps, n_deps));
+  });
+}
+} // namespace
+
+BF_API void *bf_strsm_batch_strided_async(void *q, int32_t side, int32_t uplo, int32_t trans, int32_t diag, int64_t m, int64_t n, float alpha, const float *a, int64_t lda, int64_t stride_a, float *b, int64_t ldb, int64_t stride_b, int64_t batch, void *const *deps, int64_t n_deps) {
+  return trsm_batch_strided_async(q, side, uplo, trans, diag, m, n, alpha, a, lda, stride_a, b, ldb, stride_b, batch, deps, n_deps);
+}
+
+BF_API void *bf_dtrsm_batch_strided_async(void *q, int32_t side, int32_t uplo, int32_t trans, int32_t diag, int64_t m, int64_t n, double alpha, const double *a, int64_t lda, int64_t stride_a, double *b, int64_t ldb, int64_t stride_b, int64_t batch, void *const *deps, int64_t n_deps) {
+  return trsm_batch_strided_async(q, side, uplo, trans, diag, m, n, alpha, a, lda, stride_a, b, ldb, stride_b, batch, deps, n_deps);
+}
+
 BF_API void *bf_dsymm_async(void *q, int32_t side, int32_t uplo, int64_t m, int64_t n, double alpha, const double * a, int64_t lda, const double * b, int64_t ldb, double beta, double *  c, int64_t ldc, void *const *deps, int64_t n_deps) {
   return submit(q, [&] {
     return blas::symm(bf::Q(q), SD(side), U(uplo), m, n, alpha, a, lda, b, ldb, beta, c, ldc, bf::deps_chained(*bf::Store(q), deps, n_deps));

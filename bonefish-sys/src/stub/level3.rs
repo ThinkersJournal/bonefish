@@ -407,6 +407,52 @@ pub unsafe extern "C" fn bf_strsm_async(
 }
 
 #[allow(clippy::too_many_arguments)]
+pub unsafe extern "C" fn bf_strsm_batch_strided_async(
+    _q: *mut c_void,
+    _side: i32,
+    _uplo: i32,
+    _trans: i32,
+    _diag: i32,
+    _m: i64,
+    _n: i64,
+    _alpha: f32,
+    _a: *const f32,
+    _lda: i64,
+    _stride_a: i64,
+    _b: *mut f32,
+    _ldb: i64,
+    _stride_b: i64,
+    _batch: i64,
+    _deps: *const *mut c_void,
+    _n_deps: i64,
+) -> *mut c_void {
+    std::ptr::null_mut()
+}
+
+#[allow(clippy::too_many_arguments)]
+pub unsafe extern "C" fn bf_dtrsm_batch_strided_async(
+    _q: *mut c_void,
+    _side: i32,
+    _uplo: i32,
+    _trans: i32,
+    _diag: i32,
+    _m: i64,
+    _n: i64,
+    _alpha: f64,
+    _a: *const f64,
+    _lda: i64,
+    _stride_a: i64,
+    _b: *mut f64,
+    _ldb: i64,
+    _stride_b: i64,
+    _batch: i64,
+    _deps: *const *mut c_void,
+    _n_deps: i64,
+) -> *mut c_void {
+    std::ptr::null_mut()
+}
+
+#[allow(clippy::too_many_arguments)]
 pub unsafe extern "C" fn bf_dsymm(
     _q: *mut c_void,
     _side: i32,

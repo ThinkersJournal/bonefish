@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.7.11 - 2026-12-25 (allocated by pm-assist; additive, not breaking)
+
+- `bonefish-sys` gains a strided batched `trsm` (single and double precision) in the oneMKL shim, with its FFI and stub entries and tests. Checked on CPU and OpenCL only; GPU is unverified.
+
 ## 0.7.10 - 2026-12-24 (allocated by pm-assist; tests and docs only, not breaking)
 
 - Rank 2-4 contiguous-cell test against the oracle; ROADMAP statuses.
