@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.7.12 - 2026-12-27 (allocated by pm-assist; additive, not breaking)
+
+- Emitter: f16/bf16 add, mul, axpy and exp as source text; 2-D linear-index parser forms; unpopped pins =0.166.9.
+
 ## 0.7.11 - 2026-12-25 (allocated by pm-assist; additive, not breaking)
 
 - `bonefish-sys` gains a strided batched `trsm` (single and double precision) in the oneMKL shim, with its FFI and stub entries and tests. Checked on CPU and OpenCL only; GPU is unverified.
