@@ -236,4 +236,136 @@ unsafe extern "C" {
         deps: *const *mut c_void,
         n_deps: i64,
     ) -> *mut c_void;
+    /// Strided batched `axpy`: `y = alpha x + y` for `batch` vectors of `n` elements, vector `i` at
+    /// `base + i * stride_*`. Non-blocking, returns the event (null on failure).
+    #[allow(clippy::too_many_arguments)]
+    pub fn bf_saxpy_batch_strided_async(
+        q: *mut c_void,
+        n: i64,
+        alpha: *const f32,
+        x: *const f32,
+        incx: i64,
+        stride_x: i64,
+        y: *mut f32,
+        incy: i64,
+        stride_y: i64,
+        batch: i64,
+        deps: *const *mut c_void,
+        n_deps: i64,
+    ) -> *mut c_void;
+    /// Strided batched `axpy`: `y = alpha x + y` for `batch` vectors of `n` elements, vector `i` at
+    /// `base + i * stride_*`. Non-blocking, returns the event (null on failure).
+    #[allow(clippy::too_many_arguments)]
+    pub fn bf_daxpy_batch_strided_async(
+        q: *mut c_void,
+        n: i64,
+        alpha: *const f64,
+        x: *const f64,
+        incx: i64,
+        stride_x: i64,
+        y: *mut f64,
+        incy: i64,
+        stride_y: i64,
+        batch: i64,
+        deps: *const *mut c_void,
+        n_deps: i64,
+    ) -> *mut c_void;
+    /// Strided batched `axpy`: `y = alpha x + y` for `batch` vectors of `n` elements, vector `i` at
+    /// `base + i * stride_*`. Non-blocking, returns the event (null on failure). Complex elements and scalars are interleaved (re, im) reals.
+    #[allow(clippy::too_many_arguments)]
+    pub fn bf_caxpy_batch_strided_async(
+        q: *mut c_void,
+        n: i64,
+        alpha: *const f32,
+        x: *const f32,
+        incx: i64,
+        stride_x: i64,
+        y: *mut f32,
+        incy: i64,
+        stride_y: i64,
+        batch: i64,
+        deps: *const *mut c_void,
+        n_deps: i64,
+    ) -> *mut c_void;
+    /// Strided batched `axpy`: `y = alpha x + y` for `batch` vectors of `n` elements, vector `i` at
+    /// `base + i * stride_*`. Non-blocking, returns the event (null on failure). Complex elements and scalars are interleaved (re, im) reals.
+    #[allow(clippy::too_many_arguments)]
+    pub fn bf_zaxpy_batch_strided_async(
+        q: *mut c_void,
+        n: i64,
+        alpha: *const f64,
+        x: *const f64,
+        incx: i64,
+        stride_x: i64,
+        y: *mut f64,
+        incy: i64,
+        stride_y: i64,
+        batch: i64,
+        deps: *const *mut c_void,
+        n_deps: i64,
+    ) -> *mut c_void;
+    /// Strided batched `copy`: `y = x` for `batch` vectors of `n` elements, vector `i` at
+    /// `base + i * stride_*`. Non-blocking, returns the event (null on failure).
+    #[allow(clippy::too_many_arguments)]
+    pub fn bf_scopy_batch_strided_async(
+        q: *mut c_void,
+        n: i64,
+        x: *const f32,
+        incx: i64,
+        stride_x: i64,
+        y: *mut f32,
+        incy: i64,
+        stride_y: i64,
+        batch: i64,
+        deps: *const *mut c_void,
+        n_deps: i64,
+    ) -> *mut c_void;
+    /// Strided batched `copy`: `y = x` for `batch` vectors of `n` elements, vector `i` at
+    /// `base + i * stride_*`. Non-blocking, returns the event (null on failure).
+    #[allow(clippy::too_many_arguments)]
+    pub fn bf_dcopy_batch_strided_async(
+        q: *mut c_void,
+        n: i64,
+        x: *const f64,
+        incx: i64,
+        stride_x: i64,
+        y: *mut f64,
+        incy: i64,
+        stride_y: i64,
+        batch: i64,
+        deps: *const *mut c_void,
+        n_deps: i64,
+    ) -> *mut c_void;
+    /// Strided batched `copy`: `y = x` for `batch` vectors of `n` elements, vector `i` at
+    /// `base + i * stride_*`. Non-blocking, returns the event (null on failure). Complex elements and scalars are interleaved (re, im) reals.
+    #[allow(clippy::too_many_arguments)]
+    pub fn bf_ccopy_batch_strided_async(
+        q: *mut c_void,
+        n: i64,
+        x: *const f32,
+        incx: i64,
+        stride_x: i64,
+        y: *mut f32,
+        incy: i64,
+        stride_y: i64,
+        batch: i64,
+        deps: *const *mut c_void,
+        n_deps: i64,
+    ) -> *mut c_void;
+    /// Strided batched `copy`: `y = x` for `batch` vectors of `n` elements, vector `i` at
+    /// `base + i * stride_*`. Non-blocking, returns the event (null on failure). Complex elements and scalars are interleaved (re, im) reals.
+    #[allow(clippy::too_many_arguments)]
+    pub fn bf_zcopy_batch_strided_async(
+        q: *mut c_void,
+        n: i64,
+        x: *const f64,
+        incx: i64,
+        stride_x: i64,
+        y: *mut f64,
+        incy: i64,
+        stride_y: i64,
+        batch: i64,
+        deps: *const *mut c_void,
+        n_deps: i64,
+    ) -> *mut c_void;
 }

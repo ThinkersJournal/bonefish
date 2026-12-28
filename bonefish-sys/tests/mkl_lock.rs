@@ -63,6 +63,14 @@ const MKL_FUNCS: &[&str] = &[
     "bf_dtrsm_batch_group_async",
     "bf_ctrsm_batch_group_async",
     "bf_ztrsm_batch_group_async",
+    "bf_saxpy_batch_strided_async",
+    "bf_daxpy_batch_strided_async",
+    "bf_caxpy_batch_strided_async",
+    "bf_zaxpy_batch_strided_async",
+    "bf_scopy_batch_strided_async",
+    "bf_dcopy_batch_strided_async",
+    "bf_ccopy_batch_strided_async",
+    "bf_zcopy_batch_strided_async",
     "bf_hgemm_async",
     "bf_hgemm_f32_async",
     "bf_bgemm_async",
@@ -906,6 +914,41 @@ mod counter {
             trsm_group_lock!(bf_dtrsm_batch_group_async, m64, c64);
             trsm_group_lock!(bf_ctrsm_batch_group_async, m32, c32);
             trsm_group_lock!(bf_ztrsm_batch_group_async, m64, c64);
+            // Strided batched axpy and copy: a batch of one 1-element vector.
+            macro_rules! vec_batch_lock {
+                ($f:ident, $a:ident, $c:ident $(, $alpha:ident)?) => {{
+                    let (d, e) = moved(|| unsafe {
+                        $f(
+                            q,
+                            1,
+                            $($alpha.as_ptr(),)?
+                            $a.p.cast(),
+                            1,
+                            1,
+                            $c.p.cast(),
+                            1,
+                            1,
+                            1,
+                            std::ptr::null(),
+                            0,
+                        )
+                    });
+                    seen.push(stringify!($f));
+                    assert!(!e.is_null(), "{} returned no event", stringify!($f));
+                    assert_eq!(d, 1, "{} moved the counter by {d}, not 1", stringify!($f));
+                    assert_eq!(unsafe { bf_event_wait(e) }, 0);
+                    unsafe { bf_event_free(e) };
+                }};
+            }
+            let (alpha32, alpha64) = ([1.0_f32, 0.0], [1.0_f64, 0.0]);
+            vec_batch_lock!(bf_saxpy_batch_strided_async, m32, c32, alpha32);
+            vec_batch_lock!(bf_scopy_batch_strided_async, m32, c32);
+            vec_batch_lock!(bf_daxpy_batch_strided_async, m64, c64, alpha64);
+            vec_batch_lock!(bf_dcopy_batch_strided_async, m64, c64);
+            vec_batch_lock!(bf_caxpy_batch_strided_async, m32, c32, alpha32);
+            vec_batch_lock!(bf_ccopy_batch_strided_async, m32, c32);
+            vec_batch_lock!(bf_zaxpy_batch_strided_async, m64, c64, alpha64);
+            vec_batch_lock!(bf_zcopy_batch_strided_async, m64, c64);
             // Half-precision gemm: the device may not run a variant (the event is then null), so
             // only the lock counter is asserted: each call must enter the oneMKL lock exactly once.
             macro_rules! half_lock {

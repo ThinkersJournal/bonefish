@@ -222,3 +222,135 @@ pub unsafe extern "C" fn bf_ztrsm_batch_group_async(
 ) -> *mut c_void {
     std::ptr::null_mut()
 }
+
+pub unsafe extern "C" fn bf_saxpy_batch_strided_async(
+    _q: *mut c_void,
+    _n: i64,
+    _alpha: *const f32,
+    _x: *const f32,
+    _incx: i64,
+    _stride_x: i64,
+    _y: *mut f32,
+    _incy: i64,
+    _stride_y: i64,
+    _batch: i64,
+    _deps: *const *mut c_void,
+    _n_deps: i64,
+) -> *mut c_void {
+    std::ptr::null_mut()
+}
+
+pub unsafe extern "C" fn bf_daxpy_batch_strided_async(
+    _q: *mut c_void,
+    _n: i64,
+    _alpha: *const f64,
+    _x: *const f64,
+    _incx: i64,
+    _stride_x: i64,
+    _y: *mut f64,
+    _incy: i64,
+    _stride_y: i64,
+    _batch: i64,
+    _deps: *const *mut c_void,
+    _n_deps: i64,
+) -> *mut c_void {
+    std::ptr::null_mut()
+}
+
+pub unsafe extern "C" fn bf_caxpy_batch_strided_async(
+    _q: *mut c_void,
+    _n: i64,
+    _alpha: *const f32,
+    _x: *const f32,
+    _incx: i64,
+    _stride_x: i64,
+    _y: *mut f32,
+    _incy: i64,
+    _stride_y: i64,
+    _batch: i64,
+    _deps: *const *mut c_void,
+    _n_deps: i64,
+) -> *mut c_void {
+    std::ptr::null_mut()
+}
+
+pub unsafe extern "C" fn bf_zaxpy_batch_strided_async(
+    _q: *mut c_void,
+    _n: i64,
+    _alpha: *const f64,
+    _x: *const f64,
+    _incx: i64,
+    _stride_x: i64,
+    _y: *mut f64,
+    _incy: i64,
+    _stride_y: i64,
+    _batch: i64,
+    _deps: *const *mut c_void,
+    _n_deps: i64,
+) -> *mut c_void {
+    std::ptr::null_mut()
+}
+
+pub unsafe extern "C" fn bf_scopy_batch_strided_async(
+    _q: *mut c_void,
+    _n: i64,
+    _x: *const f32,
+    _incx: i64,
+    _stride_x: i64,
+    _y: *mut f32,
+    _incy: i64,
+    _stride_y: i64,
+    _batch: i64,
+    _deps: *const *mut c_void,
+    _n_deps: i64,
+) -> *mut c_void {
+    std::ptr::null_mut()
+}
+
+pub unsafe extern "C" fn bf_dcopy_batch_strided_async(
+    _q: *mut c_void,
+    _n: i64,
+    _x: *const f64,
+    _incx: i64,
+    _stride_x: i64,
+    _y: *mut f64,
+    _incy: i64,
+    _stride_y: i64,
+    _batch: i64,
+    _deps: *const *mut c_void,
+    _n_deps: i64,
+) -> *mut c_void {
+    std::ptr::null_mut()
+}
+
+pub unsafe extern "C" fn bf_ccopy_batch_strided_async(
+    _q: *mut c_void,
+    _n: i64,
+    _x: *const f32,
+    _incx: i64,
+    _stride_x: i64,
+    _y: *mut f32,
+    _incy: i64,
+    _stride_y: i64,
+    _batch: i64,
+    _deps: *const *mut c_void,
+    _n_deps: i64,
+) -> *mut c_void {
+    std::ptr::null_mut()
+}
+
+pub unsafe extern "C" fn bf_zcopy_batch_strided_async(
+    _q: *mut c_void,
+    _n: i64,
+    _x: *const f64,
+    _incx: i64,
+    _stride_x: i64,
+    _y: *mut f64,
+    _incy: i64,
+    _stride_y: i64,
+    _batch: i64,
+    _deps: *const *mut c_void,
+    _n_deps: i64,
+) -> *mut c_void {
+    std::ptr::null_mut()
+}

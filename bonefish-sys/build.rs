@@ -69,6 +69,7 @@ fn main() {
         "shim/complex.cpp",
         "shim/half.cpp",
         "shim/batch_group.cpp",
+        "shim/batch_vec.cpp",
     ])
     .arg("-o")
     .arg(&lib);
