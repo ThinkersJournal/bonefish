@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
-//! Foreign declarations: group (pointer-array) batched `gemm`.
+//! Foreign declarations: group (pointer-array) batched `gemm` and strided batched complex `trsm`.
 
 use std::ffi::c_void;
 
@@ -97,6 +97,50 @@ unsafe extern "C" {
         c: *const *mut f64,
         ldc: *const i64,
         group_size: *const i64,
+        deps: *const *mut c_void,
+        n_deps: i64,
+    ) -> *mut c_void;
+    /// Strided batched complex `trsm`; `alpha` points at (re, im) and the strides count complex
+    /// elements. `b` is overwritten. Non-blocking, returns the event (null on failure).
+    #[allow(clippy::too_many_arguments)]
+    pub fn bf_ctrsm_batch_strided_async(
+        q: *mut c_void,
+        side: i32,
+        uplo: i32,
+        trans: i32,
+        diag: i32,
+        m: i64,
+        n: i64,
+        alpha: *const f32,
+        a: *const f32,
+        lda: i64,
+        stride_a: i64,
+        b: *mut f32,
+        ldb: i64,
+        stride_b: i64,
+        batch: i64,
+        deps: *const *mut c_void,
+        n_deps: i64,
+    ) -> *mut c_void;
+    /// Strided batched complex `trsm`; `alpha` points at (re, im) and the strides count complex
+    /// elements. `b` is overwritten. Non-blocking, returns the event (null on failure).
+    #[allow(clippy::too_many_arguments)]
+    pub fn bf_ztrsm_batch_strided_async(
+        q: *mut c_void,
+        side: i32,
+        uplo: i32,
+        trans: i32,
+        diag: i32,
+        m: i64,
+        n: i64,
+        alpha: *const f64,
+        a: *const f64,
+        lda: i64,
+        stride_a: i64,
+        b: *mut f64,
+        ldb: i64,
+        stride_b: i64,
+        batch: i64,
         deps: *const *mut c_void,
         n_deps: i64,
     ) -> *mut c_void;

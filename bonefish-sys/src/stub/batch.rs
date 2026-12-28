@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
-//! Stand-ins for: group batched `gemm` (build without the shim).
+//! Stand-ins for: group batched `gemm` and strided complex `trsm` (build without the shim).
 
 use std::ffi::c_void;
 
@@ -89,6 +89,50 @@ pub unsafe extern "C" fn bf_zgemm_batch_group_async(
     _c: *const *mut f64,
     _ldc: *const i64,
     _group_size: *const i64,
+    _deps: *const *mut c_void,
+    _n_deps: i64,
+) -> *mut c_void {
+    std::ptr::null_mut()
+}
+
+pub unsafe extern "C" fn bf_ctrsm_batch_strided_async(
+    _q: *mut c_void,
+    _side: i32,
+    _uplo: i32,
+    _trans: i32,
+    _diag: i32,
+    _m: i64,
+    _n: i64,
+    _alpha: *const f32,
+    _a: *const f32,
+    _lda: i64,
+    _stride_a: i64,
+    _b: *mut f32,
+    _ldb: i64,
+    _stride_b: i64,
+    _batch: i64,
+    _deps: *const *mut c_void,
+    _n_deps: i64,
+) -> *mut c_void {
+    std::ptr::null_mut()
+}
+
+pub unsafe extern "C" fn bf_ztrsm_batch_strided_async(
+    _q: *mut c_void,
+    _side: i32,
+    _uplo: i32,
+    _trans: i32,
+    _diag: i32,
+    _m: i64,
+    _n: i64,
+    _alpha: *const f64,
+    _a: *const f64,
+    _lda: i64,
+    _stride_a: i64,
+    _b: *mut f64,
+    _ldb: i64,
+    _stride_b: i64,
+    _batch: i64,
     _deps: *const *mut c_void,
     _n_deps: i64,
 ) -> *mut c_void {
