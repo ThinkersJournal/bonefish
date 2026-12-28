@@ -11,8 +11,6 @@ Any post outside our orgs opens with the AI-disclosure line. Public text never s
 No open issue. Stale branches (deletes are the PM's): remote `r2-batch-complex` (pre-rebase copy), day-1128-r4a; local u058/u059/u060/u061/u063/u0638/take-unpopped-*/fixtures/sup-fixes/day-1127/day-1128-r4a; `r5-half` local only (never push).
 Next rows: weekly issue sweep; R5e only if asked; Vulkan selector (ASK fuel).
 
-WAIT: open the r2-batch-complex-v2 PR (skip if `gh pr list --head r2-batch-complex-v2 --state all` shows one) | check: gh pr list --head r2-batch-complex-v2 --state all | wake: 2026-12-28T00:05:00Z
-
 ## First-publish rule (pm-kernels NOTICE 2026-11-29, from the PM)
 A first non-placeholder release = CireSnave's word + the 6.24 fresh-eyes README trial; the PM publishes only with both. Merged takes do NOT publish bonefish (0.0.0 placeholder on crates.io; repo 0.7.x). For a first release: prepare the README hello-world (~10 lines, compiled in CI) + trial protocol, then ASK; never ask pm-assist to stamp/queue it.
 
