@@ -68,6 +68,7 @@ fn main() {
         "shim/dftr.cpp",
         "shim/complex.cpp",
         "shim/half.cpp",
+        "shim/batch_group.cpp",
     ])
     .arg("-o")
     .arg(&lib);

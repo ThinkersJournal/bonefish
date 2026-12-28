@@ -1,0 +1,103 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+//! Foreign declarations: group (pointer-array) batched `gemm`.
+
+use std::ffi::c_void;
+
+unsafe extern "C" {
+    /// Group batched `gemm`: `groups` groups, each with one shape, transposes and `alpha`/`beta`;
+    /// `a`, `b`, `c` hold one USM pointer per product, group after group. The host arrays are
+    /// copied before the call returns. Non-blocking, returns the event (null on failure).
+    #[allow(clippy::too_many_arguments)]
+    pub fn bf_sgemm_batch_group_async(
+        q: *mut c_void,
+        groups: i64,
+        ta: *const i32,
+        tb: *const i32,
+        m: *const i64,
+        n: *const i64,
+        k: *const i64,
+        alpha: *const f32,
+        a: *const *const f32,
+        lda: *const i64,
+        b: *const *const f32,
+        ldb: *const i64,
+        beta: *const f32,
+        c: *const *mut f32,
+        ldc: *const i64,
+        group_size: *const i64,
+        deps: *const *mut c_void,
+        n_deps: i64,
+    ) -> *mut c_void;
+    /// Group batched `gemm`: `groups` groups, each with one shape, transposes and `alpha`/`beta`;
+    /// `a`, `b`, `c` hold one USM pointer per product, group after group. The host arrays are
+    /// copied before the call returns. Non-blocking, returns the event (null on failure).
+    #[allow(clippy::too_many_arguments)]
+    pub fn bf_dgemm_batch_group_async(
+        q: *mut c_void,
+        groups: i64,
+        ta: *const i32,
+        tb: *const i32,
+        m: *const i64,
+        n: *const i64,
+        k: *const i64,
+        alpha: *const f64,
+        a: *const *const f64,
+        lda: *const i64,
+        b: *const *const f64,
+        ldb: *const i64,
+        beta: *const f64,
+        c: *const *mut f64,
+        ldc: *const i64,
+        group_size: *const i64,
+        deps: *const *mut c_void,
+        n_deps: i64,
+    ) -> *mut c_void;
+    /// Group batched `gemm`: `groups` groups, each with one shape, transposes and `alpha`/`beta`;
+    /// `a`, `b`, `c` hold one USM pointer per product, group after group. The host arrays are
+    /// copied before the call returns. Non-blocking, returns the event (null on failure). Complex elements and scalars are interleaved (re, im) reals.
+    #[allow(clippy::too_many_arguments)]
+    pub fn bf_cgemm_batch_group_async(
+        q: *mut c_void,
+        groups: i64,
+        ta: *const i32,
+        tb: *const i32,
+        m: *const i64,
+        n: *const i64,
+        k: *const i64,
+        alpha: *const f32,
+        a: *const *const f32,
+        lda: *const i64,
+        b: *const *const f32,
+        ldb: *const i64,
+        beta: *const f32,
+        c: *const *mut f32,
+        ldc: *const i64,
+        group_size: *const i64,
+        deps: *const *mut c_void,
+        n_deps: i64,
+    ) -> *mut c_void;
+    /// Group batched `gemm`: `groups` groups, each with one shape, transposes and `alpha`/`beta`;
+    /// `a`, `b`, `c` hold one USM pointer per product, group after group. The host arrays are
+    /// copied before the call returns. Non-blocking, returns the event (null on failure). Complex elements and scalars are interleaved (re, im) reals.
+    #[allow(clippy::too_many_arguments)]
+    pub fn bf_zgemm_batch_group_async(
+        q: *mut c_void,
+        groups: i64,
+        ta: *const i32,
+        tb: *const i32,
+        m: *const i64,
+        n: *const i64,
+        k: *const i64,
+        alpha: *const f64,
+        a: *const *const f64,
+        lda: *const i64,
+        b: *const *const f64,
+        ldb: *const i64,
+        beta: *const f64,
+        c: *const *mut f64,
+        ldc: *const i64,
+        group_size: *const i64,
+        deps: *const *mut c_void,
+        n_deps: i64,
+    ) -> *mut c_void;
+}

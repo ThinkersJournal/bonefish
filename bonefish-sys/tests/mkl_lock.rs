@@ -53,6 +53,10 @@ const MKL_FUNCS: &[&str] = &[
     "bf_dtrsm_batch_strided_async",
     "bf_cgemm_batch_strided_async",
     "bf_zgemm_batch_strided_async",
+    "bf_sgemm_batch_group_async",
+    "bf_dgemm_batch_group_async",
+    "bf_cgemm_batch_group_async",
+    "bf_zgemm_batch_group_async",
     "bf_hgemm_async",
     "bf_hgemm_f32_async",
     "bf_bgemm_async",
@@ -783,6 +787,45 @@ mod counter {
             );
             assert_eq!(unsafe { bf_event_wait(e) }, 0);
             unsafe { bf_event_free(e) };
+            // Group batched gemm: one group of one 1 x 1 x 1 product, one lock entry each.
+            macro_rules! group_lock {
+                ($f:ident, $a:ident, $c:ident) => {{
+                    let (zero, one, scalar) = ([0_i32], [1_i64], [0.0, 0.0]);
+                    let a = [$a.p.cast_const().cast()];
+                    let c = [$c.p.cast()];
+                    let (d, e) = moved(|| unsafe {
+                        $f(
+                            q,
+                            1,
+                            zero.as_ptr(),
+                            zero.as_ptr(),
+                            one.as_ptr(),
+                            one.as_ptr(),
+                            one.as_ptr(),
+                            scalar.as_ptr(),
+                            a.as_ptr(),
+                            one.as_ptr(),
+                            a.as_ptr(),
+                            one.as_ptr(),
+                            scalar.as_ptr(),
+                            c.as_ptr(),
+                            one.as_ptr(),
+                            one.as_ptr(),
+                            std::ptr::null(),
+                            0,
+                        )
+                    });
+                    seen.push(stringify!($f));
+                    assert!(!e.is_null(), "{} returned no event", stringify!($f));
+                    assert_eq!(d, 1, "{} moved the counter by {d}, not 1", stringify!($f));
+                    assert_eq!(unsafe { bf_event_wait(e) }, 0);
+                    unsafe { bf_event_free(e) };
+                }};
+            }
+            group_lock!(bf_sgemm_batch_group_async, m32, c32);
+            group_lock!(bf_dgemm_batch_group_async, m64, c64);
+            group_lock!(bf_cgemm_batch_group_async, m32, c32);
+            group_lock!(bf_zgemm_batch_group_async, m64, c64);
             // Half-precision gemm: the device may not run a variant (the event is then null), so
             // only the lock counter is asserted: each call must enter the oneMKL lock exactly once.
             macro_rules! half_lock {
