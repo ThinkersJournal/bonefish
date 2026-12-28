@@ -144,3 +144,39 @@ fn two_d_kernels_indexed_by_one_coordinate_do_not_lift() {
         assert!(!lifts(&src), "{name} should not lift");
     }
 }
+
+#[test]
+fn two_d_whole_id_and_global_linear_id_lift() {
+    for (name, src) in [
+        (
+            "whole id",
+            two_d("sycl::id<2> id", "out[id] = in0[id] * 2.0f;"),
+        ),
+        (
+            "nd_item global linear id",
+            two_d(
+                "sycl::nd_item<2> it",
+                "size_t i = it.get_global_linear_id();\n  out[i] = in0[i] * 2.0f;",
+            ),
+        ),
+    ] {
+        assert!(lifts(&src), "{name} should lift");
+    }
+}
+
+#[test]
+fn two_d_work_group_local_indexes_do_not_lift() {
+    for (name, body) in [
+        (
+            "local linear id",
+            "size_t i = it.get_local_linear_id();\n  out[i] = in0[i] * 2.0f;",
+        ),
+        (
+            "local linear id through another name",
+            "size_t l = it.get_local_linear_id();\n  size_t i = l;\n  out[i] = in0[i] * 2.0f;",
+        ),
+    ] {
+        let src = two_d("sycl::nd_item<2> it", body);
+        assert!(!lifts(&src), "{name} should not lift");
+    }
+}

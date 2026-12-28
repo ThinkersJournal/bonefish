@@ -204,6 +204,54 @@ unsafe extern "C" {
         deps: *const *mut c_void,
         n_deps: i64,
     ) -> *mut c_void;
+    /// Strided batched complex `gemm`; the strides count complex elements (pairs of reals). Non-blocking, returns the event (null on failure).
+    #[allow(clippy::too_many_arguments)]
+    pub fn bf_cgemm_batch_strided_async(
+        q: *mut c_void,
+        ta: i32,
+        tb: i32,
+        m: i64,
+        n: i64,
+        k: i64,
+        alpha: *const f32,
+        a: *const f32,
+        lda: i64,
+        stride_a: i64,
+        b: *const f32,
+        ldb: i64,
+        stride_b: i64,
+        beta: *const f32,
+        c: *mut f32,
+        ldc: i64,
+        stride_c: i64,
+        batch: i64,
+        deps: *const *mut c_void,
+        n_deps: i64,
+    ) -> *mut c_void;
+    /// Strided batched complex `gemm`; the strides count complex elements (pairs of reals). Non-blocking, returns the event (null on failure).
+    #[allow(clippy::too_many_arguments)]
+    pub fn bf_zgemm_batch_strided_async(
+        q: *mut c_void,
+        ta: i32,
+        tb: i32,
+        m: i64,
+        n: i64,
+        k: i64,
+        alpha: *const f64,
+        a: *const f64,
+        lda: i64,
+        stride_a: i64,
+        b: *const f64,
+        ldb: i64,
+        stride_b: i64,
+        beta: *const f64,
+        c: *mut f64,
+        ldc: i64,
+        stride_c: i64,
+        batch: i64,
+        deps: *const *mut c_void,
+        n_deps: i64,
+    ) -> *mut c_void;
     #[allow(clippy::too_many_arguments)]
     pub fn bf_ssymm(
         q: *mut c_void,
