@@ -138,3 +138,87 @@ pub unsafe extern "C" fn bf_ztrsm_batch_strided_async(
 ) -> *mut c_void {
     std::ptr::null_mut()
 }
+
+pub unsafe extern "C" fn bf_strsm_batch_group_async(
+    _q: *mut c_void,
+    _groups: i64,
+    _side: *const i32,
+    _uplo: *const i32,
+    _trans: *const i32,
+    _diag: *const i32,
+    _m: *const i64,
+    _n: *const i64,
+    _alpha: *const f32,
+    _a: *const *const f32,
+    _lda: *const i64,
+    _b: *const *mut f32,
+    _ldb: *const i64,
+    _group_size: *const i64,
+    _deps: *const *mut c_void,
+    _n_deps: i64,
+) -> *mut c_void {
+    std::ptr::null_mut()
+}
+
+pub unsafe extern "C" fn bf_dtrsm_batch_group_async(
+    _q: *mut c_void,
+    _groups: i64,
+    _side: *const i32,
+    _uplo: *const i32,
+    _trans: *const i32,
+    _diag: *const i32,
+    _m: *const i64,
+    _n: *const i64,
+    _alpha: *const f64,
+    _a: *const *const f64,
+    _lda: *const i64,
+    _b: *const *mut f64,
+    _ldb: *const i64,
+    _group_size: *const i64,
+    _deps: *const *mut c_void,
+    _n_deps: i64,
+) -> *mut c_void {
+    std::ptr::null_mut()
+}
+
+pub unsafe extern "C" fn bf_ctrsm_batch_group_async(
+    _q: *mut c_void,
+    _groups: i64,
+    _side: *const i32,
+    _uplo: *const i32,
+    _trans: *const i32,
+    _diag: *const i32,
+    _m: *const i64,
+    _n: *const i64,
+    _alpha: *const f32,
+    _a: *const *const f32,
+    _lda: *const i64,
+    _b: *const *mut f32,
+    _ldb: *const i64,
+    _group_size: *const i64,
+    _deps: *const *mut c_void,
+    _n_deps: i64,
+) -> *mut c_void {
+    std::ptr::null_mut()
+}
+
+pub unsafe extern "C" fn bf_ztrsm_batch_group_async(
+    _q: *mut c_void,
+    _groups: i64,
+    _side: *const i32,
+    _uplo: *const i32,
+    _trans: *const i32,
+    _diag: *const i32,
+    _m: *const i64,
+    _n: *const i64,
+    _alpha: *const f64,
+    _a: *const *const f64,
+    _lda: *const i64,
+    _b: *const *mut f64,
+    _ldb: *const i64,
+    _group_size: *const i64,
+    _deps: *const *mut c_void,
+    _n_deps: i64,
+) -> *mut c_void {
+    std::ptr::null_mut()
+}

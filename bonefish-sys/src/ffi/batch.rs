@@ -144,4 +144,96 @@ unsafe extern "C" {
         deps: *const *mut c_void,
         n_deps: i64,
     ) -> *mut c_void;
+    /// Group batched `trsm`: `groups` groups, each with one shape, side, triangle, transpose,
+    /// diagonal and `alpha`; `a` and `b` hold one USM pointer per solve, group after group, and
+    /// each `b` is overwritten. The host arrays are copied before the call returns.
+    /// Non-blocking, returns the event (null on failure).
+    #[allow(clippy::too_many_arguments)]
+    pub fn bf_strsm_batch_group_async(
+        q: *mut c_void,
+        groups: i64,
+        side: *const i32,
+        uplo: *const i32,
+        trans: *const i32,
+        diag: *const i32,
+        m: *const i64,
+        n: *const i64,
+        alpha: *const f32,
+        a: *const *const f32,
+        lda: *const i64,
+        b: *const *mut f32,
+        ldb: *const i64,
+        group_size: *const i64,
+        deps: *const *mut c_void,
+        n_deps: i64,
+    ) -> *mut c_void;
+    /// Group batched `trsm`: `groups` groups, each with one shape, side, triangle, transpose,
+    /// diagonal and `alpha`; `a` and `b` hold one USM pointer per solve, group after group, and
+    /// each `b` is overwritten. The host arrays are copied before the call returns.
+    /// Non-blocking, returns the event (null on failure).
+    #[allow(clippy::too_many_arguments)]
+    pub fn bf_dtrsm_batch_group_async(
+        q: *mut c_void,
+        groups: i64,
+        side: *const i32,
+        uplo: *const i32,
+        trans: *const i32,
+        diag: *const i32,
+        m: *const i64,
+        n: *const i64,
+        alpha: *const f64,
+        a: *const *const f64,
+        lda: *const i64,
+        b: *const *mut f64,
+        ldb: *const i64,
+        group_size: *const i64,
+        deps: *const *mut c_void,
+        n_deps: i64,
+    ) -> *mut c_void;
+    /// Group batched `trsm`: `groups` groups, each with one shape, side, triangle, transpose,
+    /// diagonal and `alpha`; `a` and `b` hold one USM pointer per solve, group after group, and
+    /// each `b` is overwritten. The host arrays are copied before the call returns.
+    /// Non-blocking, returns the event (null on failure). Complex elements and scalars are interleaved (re, im) reals.
+    #[allow(clippy::too_many_arguments)]
+    pub fn bf_ctrsm_batch_group_async(
+        q: *mut c_void,
+        groups: i64,
+        side: *const i32,
+        uplo: *const i32,
+        trans: *const i32,
+        diag: *const i32,
+        m: *const i64,
+        n: *const i64,
+        alpha: *const f32,
+        a: *const *const f32,
+        lda: *const i64,
+        b: *const *mut f32,
+        ldb: *const i64,
+        group_size: *const i64,
+        deps: *const *mut c_void,
+        n_deps: i64,
+    ) -> *mut c_void;
+    /// Group batched `trsm`: `groups` groups, each with one shape, side, triangle, transpose,
+    /// diagonal and `alpha`; `a` and `b` hold one USM pointer per solve, group after group, and
+    /// each `b` is overwritten. The host arrays are copied before the call returns.
+    /// Non-blocking, returns the event (null on failure). Complex elements and scalars are interleaved (re, im) reals.
+    #[allow(clippy::too_many_arguments)]
+    pub fn bf_ztrsm_batch_group_async(
+        q: *mut c_void,
+        groups: i64,
+        side: *const i32,
+        uplo: *const i32,
+        trans: *const i32,
+        diag: *const i32,
+        m: *const i64,
+        n: *const i64,
+        alpha: *const f64,
+        a: *const *const f64,
+        lda: *const i64,
+        b: *const *mut f64,
+        ldb: *const i64,
+        group_size: *const i64,
+        deps: *const *mut c_void,
+        n_deps: i64,
+    ) -> *mut c_void;
 }
