@@ -368,4 +368,180 @@ unsafe extern "C" {
         deps: *const *mut c_void,
         n_deps: i64,
     ) -> *mut c_void;
+    /// Strided batched `gemv`: `y = alpha op(A) x + beta y`; `alpha` and `beta` point at one scalar. Operand `i` is at `base + i * stride_*`.
+    /// Non-blocking, returns the event (null on failure).
+    #[allow(clippy::too_many_arguments)]
+    pub fn bf_sgemv_batch_strided_async(
+        q: *mut c_void,
+        trans: i32,
+        m: i64,
+        n: i64,
+        alpha: *const f32,
+        a: *const f32,
+        lda: i64,
+        stride_a: i64,
+        x: *const f32,
+        incx: i64,
+        stride_x: i64,
+        beta: *const f32,
+        y: *mut f32,
+        incy: i64,
+        stride_y: i64,
+        batch: i64,
+        deps: *const *mut c_void,
+        n_deps: i64,
+    ) -> *mut c_void;
+    /// Strided batched `gemv`: `y = alpha op(A) x + beta y`; `alpha` and `beta` point at one scalar. Operand `i` is at `base + i * stride_*`.
+    /// Non-blocking, returns the event (null on failure).
+    #[allow(clippy::too_many_arguments)]
+    pub fn bf_dgemv_batch_strided_async(
+        q: *mut c_void,
+        trans: i32,
+        m: i64,
+        n: i64,
+        alpha: *const f64,
+        a: *const f64,
+        lda: i64,
+        stride_a: i64,
+        x: *const f64,
+        incx: i64,
+        stride_x: i64,
+        beta: *const f64,
+        y: *mut f64,
+        incy: i64,
+        stride_y: i64,
+        batch: i64,
+        deps: *const *mut c_void,
+        n_deps: i64,
+    ) -> *mut c_void;
+    /// Strided batched `gemv`: `y = alpha op(A) x + beta y`; `alpha` and `beta` point at one scalar. Operand `i` is at `base + i * stride_*`.
+    /// Non-blocking, returns the event (null on failure). Complex elements and scalars are interleaved (re, im) reals.
+    #[allow(clippy::too_many_arguments)]
+    pub fn bf_cgemv_batch_strided_async(
+        q: *mut c_void,
+        trans: i32,
+        m: i64,
+        n: i64,
+        alpha: *const f32,
+        a: *const f32,
+        lda: i64,
+        stride_a: i64,
+        x: *const f32,
+        incx: i64,
+        stride_x: i64,
+        beta: *const f32,
+        y: *mut f32,
+        incy: i64,
+        stride_y: i64,
+        batch: i64,
+        deps: *const *mut c_void,
+        n_deps: i64,
+    ) -> *mut c_void;
+    /// Strided batched `gemv`: `y = alpha op(A) x + beta y`; `alpha` and `beta` point at one scalar. Operand `i` is at `base + i * stride_*`.
+    /// Non-blocking, returns the event (null on failure). Complex elements and scalars are interleaved (re, im) reals.
+    #[allow(clippy::too_many_arguments)]
+    pub fn bf_zgemv_batch_strided_async(
+        q: *mut c_void,
+        trans: i32,
+        m: i64,
+        n: i64,
+        alpha: *const f64,
+        a: *const f64,
+        lda: i64,
+        stride_a: i64,
+        x: *const f64,
+        incx: i64,
+        stride_x: i64,
+        beta: *const f64,
+        y: *mut f64,
+        incy: i64,
+        stride_y: i64,
+        batch: i64,
+        deps: *const *mut c_void,
+        n_deps: i64,
+    ) -> *mut c_void;
+    /// Strided batched `dgmm`: `C = diag(x) A` (side 0) or `C = A diag(x)` (side 1). Operand `i` is at `base + i * stride_*`.
+    /// Non-blocking, returns the event (null on failure).
+    #[allow(clippy::too_many_arguments)]
+    pub fn bf_sdgmm_batch_strided_async(
+        q: *mut c_void,
+        side: i32,
+        m: i64,
+        n: i64,
+        a: *const f32,
+        lda: i64,
+        stride_a: i64,
+        x: *const f32,
+        incx: i64,
+        stride_x: i64,
+        c: *mut f32,
+        ldc: i64,
+        stride_c: i64,
+        batch: i64,
+        deps: *const *mut c_void,
+        n_deps: i64,
+    ) -> *mut c_void;
+    /// Strided batched `dgmm`: `C = diag(x) A` (side 0) or `C = A diag(x)` (side 1). Operand `i` is at `base + i * stride_*`.
+    /// Non-blocking, returns the event (null on failure).
+    #[allow(clippy::too_many_arguments)]
+    pub fn bf_ddgmm_batch_strided_async(
+        q: *mut c_void,
+        side: i32,
+        m: i64,
+        n: i64,
+        a: *const f64,
+        lda: i64,
+        stride_a: i64,
+        x: *const f64,
+        incx: i64,
+        stride_x: i64,
+        c: *mut f64,
+        ldc: i64,
+        stride_c: i64,
+        batch: i64,
+        deps: *const *mut c_void,
+        n_deps: i64,
+    ) -> *mut c_void;
+    /// Strided batched `dgmm`: `C = diag(x) A` (side 0) or `C = A diag(x)` (side 1). Operand `i` is at `base + i * stride_*`.
+    /// Non-blocking, returns the event (null on failure). Complex elements and scalars are interleaved (re, im) reals.
+    #[allow(clippy::too_many_arguments)]
+    pub fn bf_cdgmm_batch_strided_async(
+        q: *mut c_void,
+        side: i32,
+        m: i64,
+        n: i64,
+        a: *const f32,
+        lda: i64,
+        stride_a: i64,
+        x: *const f32,
+        incx: i64,
+        stride_x: i64,
+        c: *mut f32,
+        ldc: i64,
+        stride_c: i64,
+        batch: i64,
+        deps: *const *mut c_void,
+        n_deps: i64,
+    ) -> *mut c_void;
+    /// Strided batched `dgmm`: `C = diag(x) A` (side 0) or `C = A diag(x)` (side 1). Operand `i` is at `base + i * stride_*`.
+    /// Non-blocking, returns the event (null on failure). Complex elements and scalars are interleaved (re, im) reals.
+    #[allow(clippy::too_many_arguments)]
+    pub fn bf_zdgmm_batch_strided_async(
+        q: *mut c_void,
+        side: i32,
+        m: i64,
+        n: i64,
+        a: *const f64,
+        lda: i64,
+        stride_a: i64,
+        x: *const f64,
+        incx: i64,
+        stride_x: i64,
+        c: *mut f64,
+        ldc: i64,
+        stride_c: i64,
+        batch: i64,
+        deps: *const *mut c_void,
+        n_deps: i64,
+    ) -> *mut c_void;
 }

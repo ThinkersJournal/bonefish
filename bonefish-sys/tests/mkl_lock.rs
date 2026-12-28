@@ -63,6 +63,14 @@ const MKL_FUNCS: &[&str] = &[
     "bf_dtrsm_batch_group_async",
     "bf_ctrsm_batch_group_async",
     "bf_ztrsm_batch_group_async",
+    "bf_sgemv_batch_strided_async",
+    "bf_dgemv_batch_strided_async",
+    "bf_cgemv_batch_strided_async",
+    "bf_zgemv_batch_strided_async",
+    "bf_sdgmm_batch_strided_async",
+    "bf_ddgmm_batch_strided_async",
+    "bf_cdgmm_batch_strided_async",
+    "bf_zdgmm_batch_strided_async",
     "bf_saxpy_batch_strided_async",
     "bf_daxpy_batch_strided_async",
     "bf_caxpy_batch_strided_async",
@@ -949,6 +957,25 @@ mod counter {
             vec_batch_lock!(bf_ccopy_batch_strided_async, m32, c32);
             vec_batch_lock!(bf_zaxpy_batch_strided_async, m64, c64, alpha64);
             vec_batch_lock!(bf_zcopy_batch_strided_async, m64, c64);
+            // Strided batched gemv and dgmm: a batch of one 1 x 1 operation.
+            macro_rules! mv_batch_lock {
+                ($f:ident; $($arg:expr),*) => {{
+                    let (d, e) = moved(|| unsafe { $f(q, $($arg,)* 1, std::ptr::null(), 0) });
+                    seen.push(stringify!($f));
+                    assert!(!e.is_null(), "{} returned no event", stringify!($f));
+                    assert_eq!(d, 1, "{} moved the counter by {d}, not 1", stringify!($f));
+                    assert_eq!(unsafe { bf_event_wait(e) }, 0);
+                    unsafe { bf_event_free(e) };
+                }};
+            }
+            mv_batch_lock!(bf_sgemv_batch_strided_async; 0, 1, 1, alpha32.as_ptr(), m32.p.cast(), 1, 1, m32.p.cast(), 1, 1, alpha32.as_ptr(), c32.p.cast(), 1, 1);
+            mv_batch_lock!(bf_sdgmm_batch_strided_async; 0, 1, 1, m32.p.cast(), 1, 1, m32.p.cast(), 1, 1, c32.p.cast(), 1, 1);
+            mv_batch_lock!(bf_dgemv_batch_strided_async; 0, 1, 1, alpha64.as_ptr(), m64.p.cast(), 1, 1, m64.p.cast(), 1, 1, alpha64.as_ptr(), c64.p.cast(), 1, 1);
+            mv_batch_lock!(bf_ddgmm_batch_strided_async; 0, 1, 1, m64.p.cast(), 1, 1, m64.p.cast(), 1, 1, c64.p.cast(), 1, 1);
+            mv_batch_lock!(bf_cgemv_batch_strided_async; 0, 1, 1, alpha32.as_ptr(), m32.p.cast(), 1, 1, m32.p.cast(), 1, 1, alpha32.as_ptr(), c32.p.cast(), 1, 1);
+            mv_batch_lock!(bf_cdgmm_batch_strided_async; 0, 1, 1, m32.p.cast(), 1, 1, m32.p.cast(), 1, 1, c32.p.cast(), 1, 1);
+            mv_batch_lock!(bf_zgemv_batch_strided_async; 0, 1, 1, alpha64.as_ptr(), m64.p.cast(), 1, 1, m64.p.cast(), 1, 1, alpha64.as_ptr(), c64.p.cast(), 1, 1);
+            mv_batch_lock!(bf_zdgmm_batch_strided_async; 0, 1, 1, m64.p.cast(), 1, 1, m64.p.cast(), 1, 1, c64.p.cast(), 1, 1);
             // Half-precision gemm: the device may not run a variant (the event is then null), so
             // only the lock counter is asserted: each call must enter the oneMKL lock exactly once.
             macro_rules! half_lock {
