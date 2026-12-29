@@ -338,3 +338,31 @@ BF_API void *bf_ztrmm_async(void *q, int32_t side, int32_t uplo, int32_t trans, 
 BF_API void *bf_ztrsm_async(void *q, int32_t side, int32_t uplo, int32_t trans, int32_t diag, int64_t m, int64_t n, const double *alpha, const double *a, int64_t lda, double *b, int64_t ldb, void *const *deps, int64_t n_deps) {
   return trsm_a<double>(q, side, uplo, trans, diag, m, n, alpha, a, lda, b, ldb, deps, n_deps);
 }
+
+// Strided batched complex TRSM (non-blocking): `batch` independent solves `op(A[i]) X[i] = alpha B[i]`,
+// operand `i` at `base + i * stride_*` COMPLEX elements; `B[i]` is overwritten with `X[i]`.
+namespace {
+template <class R>
+void *trsm_batch_strided_async(void *q, int32_t side, int32_t uplo, int32_t trans, int32_t diag,
+                               int64_t m, int64_t n, const R *alpha, const R *a, int64_t lda,
+                               int64_t stride_a, R *b, int64_t ldb, int64_t stride_b,
+                               int64_t batch, void *const *deps, int64_t n_deps) {
+  void *out = nullptr;
+  bf::guard_mkl([&] {
+    const Cx<R> al(alpha[0], alpha[1]);
+    out = bf::new_event(blas::trsm_batch(bf::Q(q), SD3(side), U3(uplo), T(trans), D3(diag), m, n,
+                                         al, cx(a), lda, stride_a, cx(b), ldb, stride_b, batch,
+                                         bf::deps_chained(*bf::Store(q), deps, n_deps)),
+                        bf::Store(q));
+  });
+  return out;
+}
+} // namespace
+
+BF_API void *bf_ctrsm_batch_strided_async(void *q, int32_t side, int32_t uplo, int32_t trans, int32_t diag, int64_t m, int64_t n, const float *alpha, const float *a, int64_t lda, int64_t stride_a, float *b, int64_t ldb, int64_t stride_b, int64_t batch, void *const *deps, int64_t n_deps) {
+  return trsm_batch_strided_async(q, side, uplo, trans, diag, m, n, alpha, a, lda, stride_a, b, ldb, stride_b, batch, deps, n_deps);
+}
+
+BF_API void *bf_ztrsm_batch_strided_async(void *q, int32_t side, int32_t uplo, int32_t trans, int32_t diag, int64_t m, int64_t n, const double *alpha, const double *a, int64_t lda, int64_t stride_a, double *b, int64_t ldb, int64_t stride_b, int64_t batch, void *const *deps, int64_t n_deps) {
+  return trsm_batch_strided_async(q, side, uplo, trans, diag, m, n, alpha, a, lda, stride_a, b, ldb, stride_b, batch, deps, n_deps);
+}

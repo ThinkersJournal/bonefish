@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.7.14 - 2026-12-29 (allocated by pm-assist; additive, not breaking)
+
+- `bonefish-sys` shim gains group and strided batched routines (gemm, trsm, axpy, copy, gemv, dgmm) with FFI, stub entries and tests; GPU unverified, nothing added to the safe API.
+
 ## 0.7.13 - 2026-12-28 (allocated by pm-assist; additive, not breaking)
 
 - `bonefish-sys` gains a strided batched complex `gemm` in the oneMKL shim, with its FFI and stub entries and tests; 2-D parser form tests.
